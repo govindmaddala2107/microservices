@@ -284,7 +284,7 @@
   
 
 - #### Dynamic updation of Config using RabbitMQ:
-  - ##### RabbitMQ setup:
+  - ##### RabbitMQ setup: 
     - ###### Setup in Machine
       - RabbitMQ can be installed locally but using docker we can install it by 
         ```powershell
@@ -317,6 +317,7 @@
                 include: "*" # to include /busrefresh 
         ```
         - this could subscribe our springboot project to rabbitmq.
+        - Detailed RabbitMQ is available [here](#local-setup-and-springboot-setup)
     
 
   - ##### Other required configuration for Dynamic updation:
@@ -444,7 +445,7 @@
           "service": "orders"
         }
         ```
-    - ###### Dependencies nee
+
 ### Spring Cloud Config Encryption (`encrypt.key`)
 
 ##### Why do we need `encrypt.key`?
@@ -3066,7 +3067,22 @@ Receive Plain Text Configuration
   - #### Exchanges Summary
     ![ExchangesSummary](images/ExchangesSummary.png)
 
-  - dhsjkhdf
+### RabbitMQ Message Exchange:
+- #### Local Setup And Springboot setup  
+  - For local setup and springboot configuration of Rabbitmq, refer [here](#rabbitmq-setup)
+  - RabbitMQ Management home page can be accessed at **http://localhost:15672** and username and password are **guest** and home page is like:
+    ![RabbitMqManagementHomePage](images/RabbitMqManagementHomePage.png)
+  - Extra configuration:
+    ```yaml
+    rabbitmq:
+      exchange:
+        name: consumer.exchange
+      queue: 
+        name: consumer.queue
+      routing:
+        key: consumer.tracking
+    ```
+  - 
 ## Another Topic
 
 

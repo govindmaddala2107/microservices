@@ -1,6 +1,13 @@
 spring:
   application:
     name: consumer
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+
 
 server:
   error:
@@ -87,3 +94,12 @@ resilience4j:
         timeout-duration: 0
         limit-refresh-period: 4s
         limit-for-period: 2
+
+
+rabbitmq:
+  exchange:
+    name: producer.exchange
+  queue:
+    name: producer.queue
+  routing:
+    key: producer.tracking

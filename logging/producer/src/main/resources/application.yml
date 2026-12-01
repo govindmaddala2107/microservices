@@ -1,6 +1,11 @@
 spring:
   application:
     name: producer
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
 
 server:
   port: 8081
@@ -30,3 +35,11 @@ logging:
     rollingpolicy:
       max-file-size: 5MB
       max-history: 7
+
+rabbitmq:
+  exchange:
+    name: producer.exchange
+  queue:
+    name: producer.queue
+  routing:
+    key: producer.tracking
