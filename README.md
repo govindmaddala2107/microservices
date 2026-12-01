@@ -3083,6 +3083,104 @@ Receive Plain Text Configuration
         key: consumer.tracking
     ```
   - 
+
+## Apache Kafka
+- Apache Kafka is an open source, distributed event streaming platform.
+- Apache Kafka is a distributed event-streaming platform designed for high-throughput, fault-tolerant, real-time data processing.
+- It stores events in topics, which are divided into partitions for scalability and parallel processing.
+- Multiple consumers can independently read the same data using consumer groups, making Kafka ideal for microservices and event-driven architectures.
+- Kafka retains messages for a configurable period, enabling replay, auditing, and event sourcing use cases.
+- It is widely used for real-time analytics, log aggregation, data pipelines, stream processing, and inter-service communication.
+- Kafka helps by
+  - Decoupling services
+  - Scalability
+  - Replayability
+  - Efficiency
+- Flowchart:
+  ```text
+  [Producer] --> [Kafka] --> [Consumer(s)]
+  ```
+- There are different ways of passing data:
+  | Method | Description | Example |
+  |----------|-------------|---------|
+  | Request/Response | One system calls another and waits for a reply | REST API, HTTP |
+  | Batch Processing | System processes large chunks of data at intervals | Nightly data imports, reports |
+  | Message Queues | One system sends a message to a queue, another pulls from it | RabbitMQ, SQS |
+  | Event Streaming | Systems send and react to a constant flow of events | Kafka, Pulsar |
+
+- Event streaming means continuously capturing events (data) in real-time, storing them in a log (like a timeline), and allowing systems to react to them either immediately or later.
+- ### Kafka vs RabbitMQ
+  | Feature | Kafka | RabbitMQ |
+  |---------|-------|----------|
+  | Model | Event streaming (log-based) | Message queuing |
+  | Message storage | Keeps all messages for a set time (you can reread) | Deletes message after it's consumed |
+  | Consumers | Each consumer group can read independently | Messages are removed once delivered |
+  | Best for | High-throughput, real-time analytics, data replay | Task queueing, short-lived jobs |
+  | Persistence | Designed for long-term storage and replay | Focused on short-term delivery |
+  | Ordering | Guarantees order within a partition | No strict ordering unless manually handled |
+  | Throughput | Very high (designed for streaming big data) | Moderate |
+
+- ### Kafka Architecture & Components:
+  ![KafkaBasicArchitecture](images/KafkaBasicArchitecture.png)
+  ![KafkaTopicArchitecture](images/KafkaTopicArchitecture.png)
+  ![KafkaPartitionArchitecture](images/KafkaPartitionArchitecture.png)
+  ![KafkaOffsetArchitecture](images/KafkaOffsetArchitecture.png)
+  ![KafkaClusterArchitecture](images/KafkaClusterArchitecture.png)
+  ![KafkaCompleteArchitecture](images/KafkaCompleteArchitecture.png)
+
+- ### Kafka Core Concepts (WhatsApp Analogy)
+  | Term | Meaning in WhatsApp Analogy | Definition |
+  |------|-----------------------------|------------|
+  | Event | A message sent | A single unit of data or message that flows through Kafka. |
+  | Producer | The sender of the message | An application or service that publishes events to Kafka topics. |
+  | Consumer | The one who reads the message | An application or service that subscribes to Kafka topics to read messages. |
+  | Topic | A group chat (e.g., "Orders", "Payments") | A category or feed name to which records are sent by producers. |
+  | Partition | Sub-channels in a group for faster delivery | A topic can be split into partitions to enable parallel processing and scaling. |
+  | Consumer Group | Team of people processing messages together | A group of consumers sharing the workload of reading from a topic. |
+  | Offset | Bookmark of last message read | A position or marker in a partition that tracks how much a consumer has read. |
+  | Broker | WhatsApp server storing and routing messages | A Kafka server that stores and serves Kafka messages. |
+  | Zookeeper | Admin who keeps track of who’s doing what | Manages metadata, leader election, and configuration in Kafka (soon deprecated). |
+
+- ### Kafka Advanced Concepts
+
+  | Concept | Beginner Summary |
+  |---------|------------------|
+  | Retention | How long Kafka stores messages (like chat history) |
+  | Replication | Kafka keeps copies of messages for safety |
+  | Producer Acknowledgement | Ways to confirm if a message was successfully sent |
+  | Dead Letter Queue (DLQ) | Special place to store failed messages |
+  | Kafka Connect | Tool to connect Kafka with databases, cloud, etc. |
+  | Kafka Streams | Allows you to process data inside Kafka in real-time |
+
+- ### Zookeeper (Legacy Kafka Coordination Layer)
+  - **Apache ZooKeeper** was traditionally used by Kafka to manage cluster metadata, broker registration, leader election, and configuration management.
+  - Think of it as the cluster coordinator that kept track of which broker was responsible for which partition.
+  - ZooKeeper became a bottleneck in very large Kafka deployments because it introduced an additional distributed system to maintain.
+  - Kafka administrators had to monitor both Kafka brokers and ZooKeeper ensembles, increasing operational complexity.
+  - Today, ZooKeeper is being phased out and is no longer required in modern Kafka deployments.
+- ### Recent Development: KRaft Mode (ZooKeeper-Free Kafka)
+  - Since Apache Kafka 2.8, Kafka introduced KRaft (Kafka Raft Metadata Mode) as a replacement for ZooKeeper.
+  - Kafka 3.x versions have significantly matured KRaft, making it production-ready and the recommended architecture.
+  - Benefits include simpler architecture, better scalability, faster failover, and reduced operational overhead.
+
+- ### Installation 
+  - Go through [Apache Kafka Quickstart](https://kafka.apache.org/quickstart/) for knowing more about apache kafka and it's installation.
+  - #### Docker commands:
+    - Zookeeper
+      ```powershell
+      docker run -d --name zookeeper -p 2181:2181 -e ZOOKEEPER_CLIENT_PORT=2181 -e ZOOKEEPER_TICK_TIME=2000 confluentinc/cp-zookeeper:7.5.0
+      ```
+    - Kafka
+      ```powershell
+      docker run -d --name kafka -p 9092:9092 -e KAFKA_BROKER_ID=1 -e KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 --link zookeeper confluentinc/cp-kafka:7.5.0
+      ```
+
+- ### Recent Kafka Trends (2025–2026)
+  - KRaft-first architecture is becoming the standard, eliminating ZooKeeper dependencies.
+  - Kafka Streams and ksqlDB are increasingly used for real-time stream processing without external engines.
+  - Cloud-managed services such as Confluent Cloud, Amazon MSK, Azure Event Hubs for Kafka, and Aiven Kafka are reducing operational burden.
+  - Enterprises are adopting Kafka for event-driven microservices, CDC (Change Data Capture) using Debezium, and real-time AI/ML data pipelines.
+  - Strong focus areas include exactly-once processing, schema governance (Schema Registry), and multi-region disaster recovery.
 ## Another Topic
 
 
