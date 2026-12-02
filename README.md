@@ -3181,7 +3181,100 @@ Receive Plain Text Configuration
   - Cloud-managed services such as Confluent Cloud, Amazon MSK, Azure Event Hubs for Kafka, and Aiven Kafka are reducing operational burden.
   - Enterprises are adopting Kafka for event-driven microservices, CDC (Change Data Capture) using Debezium, and real-time AI/ML data pipelines.
   - Strong focus areas include exactly-once processing, schema governance (Schema Registry), and multi-region disaster recovery.
+
+- ### Kakfa in CLI:
+  - Once after Zookeeper and Kafka are installed, then
+  - #### Login to Kafka Bash: 
+    ```powershell
+    docker exec -it kafka bash
+    ```
+    ![KafkaBash](images/KafkaBash.png)
+    - It opens new terminal option like as shown in the image
+  - #### kafka Topic creation:
+    ```powershell
+    kafka-topics --create --topic my-topic --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
+    ```
+    - It return like **Created topic my-topic.**
+  - #### List topics:
+    ```powershell
+    kafka-topics --list --bootstrap-server localhost:9092
+    ```
+    - It return topics like:
+      - my-topic
+      - new-topic
+  - #### Describe topics:
+    ```powershell
+    kafka-topics --describe --topic my-topic --bootstrap-server localhost:9092
+    ```
+    - It returns the details of that topic like 
+      ```text
+      Topic: my-topic TopicId: 6MdYFQIySe2hhWj3EISIVA PartitionCount: 3       ReplicationFactor: 1    Configs: 
+        Topic: my-topic Partition: 0    Leader: 1       Replicas: 1     Isr: 1
+        Topic: my-topic Partition: 1    Leader: 1       Replicas: 1     Isr: 1
+        Topic: my-topic Partition: 2    Leader: 1       Replicas: 1     Isr: 1
+      ```
+  - #### Kafka Producer Client Tool:
+    - It is to become like producer and creates streaming
+    - Command is
+      ```powershell
+      kafka-console-producer --topic my-topic --bootstrap-server localhost:9092
+      ```
+  
+  - #### Kafka Consumer Client Tool:
+    - It is to become like consumer and creates streaming
+    - Command is
+      ```powershell
+      kafka-console-consumer --topic my-topic --bootstrap-server localhost:9092 --from-beginning
+      ```
+  - #### Streaming of producer and consumer:
+    ![StreamingOfProducerAndConsumer](images/StreamingOfProducerAndConsumer.png)
+    - On left side, we have producer and consumer on right side. 
+    - Streaming from producer will **automatically reflects** in consumer without refreshing.
+  
+  - #### Streaming of producer and consumer with grouping:
+    ```powershell
+    kafka-console-consumer --topic my-topic --bootstrap-server localhost:9092 --from-beginning --group my-group
+    ```
+    ![StreamingOfProducerAndConsumerGroup](images/StreamingOfProducerAndConsumerGroup.png)
+    - created 2 consumers and both can see the messages sent from producer.
+  - #### Streaming of producer and consumer with grouping and partioning from producer:
+    ```powershell
+    kafka-console-producer --topic my-topic --bootstrap-server localhost:9092 --property "parse.key=true" --property "key.separator=:"
+    ```
+    - Now producer will send messages like:
+      ```text
+      user1: hi
+      user2: hello
+      user3: all good ?
+      user4: yes
+      user5: hurrah
+      user1: yeah
+      user1: from user1
+      user2: from user2
+      user3: from user3
+      user1: user1 is good
+      ```
+      - here ":" is delimitor and user* will create partitions and each consumer will listen to each partition always and there won't be any mixing again like in below image, consumer-1 is always listening to user2 and user3 and consumer-2 is listening to user1.
+    - with above one, there won't be any partition and all messages will go to one group only
+    ![StreamingOfProducerAndConsumerGroupPartitioning](images/StreamingOfProducerAndConsumerGroupPartitioning.png)
+    - We can get the stats of messages also like
+      ```powershell
+      kafka-consumer-groups --bootstrap-server localhost:9092 --describe --group my-group
+      ```
+      ![StreamingOfProducerAndConsumerGroupPartitioningDescription](images/StreamingOfProducerAndConsumerGroupPartitioningDescription.png)
+    - Here lag means consumer is not available and messages yet to read.
+
+
 ## Another Topic
+
+kafka-console-producer --topic my-topic --bootstrap-server localhost:9092 --property "parse.key=true" --property "key.separator=:"
+
+
+```powershell
+
+```
+
+--bootstrap-server localhost:9092
 
 
 
