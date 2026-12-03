@@ -3264,6 +3264,90 @@ Receive Plain Text Configuration
       ![StreamingOfProducerAndConsumerGroupPartitioningDescription](images/StreamingOfProducerAndConsumerGroupPartitioningDescription.png)
     - Here lag means consumer is not available and messages yet to read.
 
+- ### Kafka in Springboot
+  - #### Producer:
+    - Dependency needed is:
+      - kafka
+        ```xml
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        ```
+    - Configuration:
+      ```yaml
+      spring:
+        kafka:
+          producer:
+            bootstrap-servers: localhost:9092
+      ```
+    - Code:
+      ```java
+      package com.gomad.kafkaproducer.controller;
+
+      import org.springframework.kafka.core.KafkaTemplate;
+
+      @RestController 
+      @RequestMapping("/api/producer")
+      public class KafkaProducer {
+
+          private final KafkaTemplate<String, String> kafkaTemplate;
+
+          public KafkaProducer(KafkaTemplate<String, String> kafkaTemplate){
+              this.kafkaTemplate = kafkaTemplate;
+          }
+
+          @PostMapping("/send")
+          public String sendMessage(@RequestParam String message){
+              kafkaTemplate.send("new-topic", message);
+              return String.format("Message sent is %s", message);
+          }
+      }
+      ```
+    - Here I have created to send producer messages to "new-topic". 
+    - In cmd on left side I am making curl like 
+      ```cmd
+      curl -X POST -G "http://localhost:8080/api/producer/send" --data-urlencode "message=this is from command line terminal"
+      ```
+    - On right side, I logged as new-topic consumer and data is coming like
+    ![KafkaProducerFromSpringboot](images/KafkaProducerFromSpringboot.png)
+
+  - #### Consumer:
+    - Dependency needed is:
+      - kafka
+        ```xml
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
+        ```
+    - Configuration:
+      ```yaml
+      spring:
+        kafka:
+          consumer:
+            bootstrap-servers: localhost:9092
+      ```
+    - Code:
+      ```java
+      package com.gomad.kafkaconsumer.services;
+
+      import org.springframework.kafka.annotation.KafkaListener;
+
+      @Component 
+      public class KafkaConsumer {
+
+          @KafkaListener(topics = "new-topic", groupId = "my-group")
+          public void listen(String message){
+              System.out.println("Message from topic is " + message);
+          }
+      }
+      ```
+    - Now on sending message from producer, we will currently consoling it like as in below image.
+
+      ![KafkaProducerConsumerFromSpringboot](images/KafkaProducerConsumerFromSpringboot.png)
+    
+
 
 ## Another Topic
 
