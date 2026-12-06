@@ -3226,6 +3226,10 @@ Receive Plain Text Configuration
       ```powershell
       kafka-console-consumer --topic my-topic --bootstrap-server localhost:9092 --from-beginning
       ```
+    - Command with partition is:
+      ```powershell
+      kafka-console-consumer --topic my-topic --bootstrap-server localhost:9092 --from-beginning --property print.partition=true
+      ```
   - #### Streaming of producer and consumer:
     ![StreamingOfProducerAndConsumer](images/StreamingOfProducerAndConsumer.png)
     - On left side, we have producer and consumer on right side. 
@@ -3755,6 +3759,181 @@ Receive Plain Text Configuration
     ![StreamskafkaProducerConsumerConsole](images/StreamskafkaProducerConsumerConsole.png)
     - In producer side [left side], "Sending location for rider123" is logging for every 5 seconds from "Supplier".
     - In consumer side [right side], "RiderLocation: RiderLocation(riderId=rider123, latitude=34.56, longitude=145.67)" is logging for every 5 seconds from "Consumer"
+  - #### Adding partitions:
+    - In general, when there are multiple users, then we can see partitions. Here using java **Random** I am creating multiple users with multiple data, now on kafka bash, we can see the difference. For this I have created **riders-partition** topic with 3 partitions.
+      ```java
+      @Component
+      @Slf4j
+      public class KafkaRiderProducerStream {
+
+          @Bean
+          public Supplier<RiderLocation> sendRiderLocation(){
+              Random random = new Random();
+              return () -> {
+                  double latitude = -90 + (180 * random.nextDouble());
+                  double longitude = -180 + (360 * random.nextDouble());
+                  String riderId = "rider-" + random.nextInt(50);
+
+                  RiderLocation location = new RiderLocation(riderId, latitude, longitude);
+                  log.info("Sending location for {}", location.getRiderId());
+                  return location;
+              };
+          }
+      }
+      ```
+    - ##### Testing
+      ![RiderParitionProducer](images/RiderParitionProducer.png)
+      ![RiderParitionConsumer](images/RiderParitionConsumer.png)
+      ![RiderParitionKafkaBash](images/RiderParitionKafkaBash.png)
+  
+  - #### Adding different topics:
+    - In producer, we will add one more kafka producer topic and configure them like:
+      ```java
+      @Component
+      @Slf4j
+      public class KafkaRiderProducerStream {
+
+        @Bean
+        public Supplier<RiderLocation> sendRiderLocation(){
+          <!-- Already this topic is there -->
+        }
+
+        <!-- Extra topic is added -->
+        @Bean
+        public Supplier<Message<String>> sendRiderStatus(){
+            Random random = new Random();
+            return () -> {
+                String riderId = "rider-" + random.nextInt(50);
+                String status = random.nextBoolean() ? "ride started": "ride completed";
+
+                log.info("Status for {} is {}", riderId, status);
+                return MessageBuilder.withPayload(riderId + ":" + status)
+                        .setHeader(KafkaHeaders.KEY, riderId.getBytes())
+                        .setHeader(MessageHeaders.CONTENT_TYPE, MimeTypeUtils.TEXT_PLAIN)
+                        .build();
+            };
+        }
+      }
+      ```
+      ---
+      ```yaml
+      spring:
+        cloud:
+          function:
+            definition: sendRiderLocation;sendRiderStatus
+          stream:
+            bindings:
+              <!-- Already this topic is there -->
+              sendRiderLocation-out-0:
+                destination: riders-partition
+                content-type: application/json
+                producer:
+                  poller:
+                    fixed-delay: 2000
+              <!-- Extra topic is added -->
+              sendRiderStatus-out-0:
+                destination: riders-status
+                content-type: application/json
+                producer:
+                  poller:
+                    fixed-delay: 2000
+
+            kafka:
+              binder:
+                brokers: localhost:9092      
+      ```
+      - In definition, add new function name **sendRiderStatus**
+
+    - In consumer, we can do this by:
+      ```java
+      @Configuration
+      @Slf4j
+      public class KafkaRiderConsumerStream {
+
+        <!-- Already this topic is there -->
+        @Bean
+        public Consumer<RiderLocation> riderLocationConsumer(){
+            return location -> log.info("RiderLocation: {}", location.toString());
+        }
+
+        <!-- Extra topic is added -->
+        @Bean
+        public Consumer<String> riderStatusConsumer(){
+            return status -> log.info("Status- {}", status);
+        }
+      }
+      ```
+      ---
+      ```yaml
+      spring:
+        cloud:
+          function:
+            definition: sendRiderLocation;sendRiderStatus
+
+          stream:
+            bindings:
+              <!-- Already this topic is there -->
+              sendRiderLocation-out-0:
+                destination: riders-partition
+                content-type: application/json
+                producer:
+                  poller:
+                    fixed-delay: 2000
+              <!-- Extra topic is added -->
+              sendRiderStatus-out-0:
+                destination: riders-status
+                content-type: application/json
+                producer:
+                  poller:
+                    fixed-delay: 2000
+
+            kafka:
+              binder:
+                brokers: localhost:9092
+      ```
+      - In definition, add new function name **sendRiderStatus**
+
+    - ##### Testing different topics:
+      ![KafkaProducerDifferentTopics](images/KafkaProducerDifferentTopics.png)
+      ![KafkaConsumerDifferentTopics](images/KafkaConsumerDifferentTopics.png)
+      ![KafkaBashDifferentTopics](images/KafkaBashDifferentTopics.png)
+      
+  - #### Adding Consumer groups:
+    - Already in our consumer configuration, we're adding group like:
+      ```yaml
+      spring:
+        cloud:
+          function:
+            definition: riderLocationConsumer;riderStatusConsumer
+
+          stream:
+            bindings:
+              riderLocationConsumer-in-0:
+                destination: riders-partition
+                content-type: application/json
+                group: rider-consumer-group      # grouping
+              riderStatusConsumer-in-0:
+                destination: riders-status
+                content-type: application/json
+                group: rider-status-group        # grouping
+
+            kafka:
+              binder:
+                brokers: localhost:9092
+      ```
+      - Now I have created 2 instances of consumer which is running on 8081 and 8082 and it automatically allows each instance to listen to one topic
+  - #### Testing consumer groups:
+    - When single instance is there, consumer will be like:
+      - - It is listening to both status and rider location
+      ![KafkaConsumerDifferentTopics](images/KafkaConsumerDifferentTopics.png)
+    - Now I have created 2 consumer instances and now:
+      - It is listening to rider status
+      ![KafkaConsumerDifferentGroup1](images/KafkaConsumerDifferentGroup1.png)
+      - It is listening to rider location
+      ![KafkaConsumerDifferentGroup2](images/KafkaConsumerDifferentGroup2.png)
+
+    
+  
 
 ## Another Topic
 

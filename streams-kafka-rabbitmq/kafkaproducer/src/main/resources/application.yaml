@@ -3,16 +3,22 @@ spring:
     name: kafkaproducer
   cloud:
     function:
-      definition: sendRiderLocation
+      definition: sendRiderLocation;sendRiderStatus
 
     stream:
       bindings:
         sendRiderLocation-out-0:
-          destination: riders-stream
+          destination: riders-partition
           content-type: application/json
           producer:
             poller:
-              fixed-delay: 5000
+              fixed-delay: 2000
+        sendRiderStatus-out-0:
+          destination: riders-status
+          content-type: application/json
+          producer:
+            poller:
+              fixed-delay: 2000
 
       kafka:
         binder:

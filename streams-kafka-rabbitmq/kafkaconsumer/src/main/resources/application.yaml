@@ -1,18 +1,21 @@
-
 spring:
   application:
     name: kafkaconsumer
 
   cloud:
     function:
-      definition: riderLocationConsumer
+      definition: riderLocationConsumer;riderStatusConsumer
 
     stream:
       bindings:
         riderLocationConsumer-in-0:
-          destination: riders-stream
+          destination: riders-partition
           content-type: application/json
           group: rider-consumer-group
+        riderStatusConsumer-in-0:
+          destination: riders-status
+          content-type: application/json
+          group: rider-status-group
 
       kafka:
         binder:

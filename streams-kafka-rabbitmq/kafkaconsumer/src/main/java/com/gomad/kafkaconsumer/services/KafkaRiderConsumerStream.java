@@ -15,4 +15,9 @@ public class KafkaRiderConsumerStream {
     public Consumer<RiderLocation> riderLocationConsumer(){
         return location -> log.info("RiderLocation: {}", location.toString());
     }
+
+    @Bean
+    public Consumer<String> riderStatusConsumer(){
+        return status -> log.info("Status- {}", status);
+    }
 }
