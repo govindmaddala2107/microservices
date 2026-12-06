@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: spring_cloud_function
+  cloud:
+    function:
+      definition: uppercase
+      web:
+        path: /uppercase

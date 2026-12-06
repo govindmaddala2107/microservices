@@ -3574,7 +3574,64 @@ Receive Plain Text Configuration
     }
     ```
 
-  - #### Spring cloud function
+  - #### Spring cloud functions:
+    - Dependencies needed are:
+      ```xml
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-function-web</artifactId>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-starter-function-web</artifactId>
+      </dependency>
+      ```
+    - Here I want to uppercase the letters using rest api, for this, we don't need to follow conventional procedures instead we can use functional interfaces and using yaml, we can configure the endpoint and all.
+    - Java code setup:
+      ```java
+      package com.gomad.spring_cloud_function;
+
+      import org.springframework.context.annotation.Bean;
+      import org.springframework.context.annotation.Configuration;
+
+      import java.util.function.Function;
+
+      @Configuration
+      public class FunctionsClass {
+
+          @Bean
+          public Function<String, String> upperCase(){
+              return String::toUpperCase;
+          }
+      }
+      ```
+    - Configuration setup:
+      ```yaml
+      spring:
+        application:
+          name: spring_cloud_function
+        cloud:
+          function:
+            definition: uppercase
+            web:
+              path: /uppercase
+      ```
+    - Testing:
+      ![SpringCloudFunctionForUppercase](images/SpringCloudFunctionForUppercase.png)
+  
+  - #### Spring Cloud Stream:
+    - Lets you write plain java functions and then "bind" them to messaging destinations (topics, queues) without writing any broker-specific code.
+    - Architecture is like:
+      ```text
+      +--------------+       +--------------+    +----------> [RabbitMQ]
+      |              |       |              |    |
+      |  Spring boot | ----> | Spring Cloud | ---|
+      |     App      |       |    Stream    |    |
+      +--------------+       +--------------+    +----------> [Kafka]
+      ```
+    - Means same code will be there, but in pom.xml, we will change the dependencies and small configuration and rest will be taken care by **spring cloud stream**
+    
+
     
 
 
