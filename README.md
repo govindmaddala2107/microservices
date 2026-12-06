@@ -3346,6 +3346,235 @@ Receive Plain Text Configuration
     - Now on sending message from producer, we will currently consoling it like as in below image.
 
       ![KafkaProducerConsumerFromSpringboot](images/KafkaProducerConsumerFromSpringboot.png)
+  
+  - #### Topic Creation:
+    - If we refer to any topic which is not there, then a new topic will be created.
+      ```java
+
+      <!-- Referring Existing Topic "new-topic" -->
+      @PostMapping("/send")
+      public String sendMessage(@RequestParam String message){
+          kafkaTemplate.send("new-topic", message);
+          return String.format("Message sent is %s", message);
+
+      }
+
+      <!-- Referring New topic "new-topic-2" which is not there -->
+      @GetMapping("/send-2")
+      public String sendMessage2(@RequestParam String message){
+          kafkaTemplate.send("new-topic-2", message);
+          return String.format("Message sent is %s", message);
+      }
+      ```
+      ![KafkaNewTopicCreationOnReferring](images/KafkaNewTopicCreationOnReferring.png)
+    - Without admin rights, just by creating bean, we can create new topic like:
+      ```java
+      package com.gomad.kafkaproducer.config;
+
+      import org.apache.kafka.clients.admin.NewTopic;
+      import org.springframework.context.annotation.Bean;
+      import org.springframework.context.annotation.Configuration;
+
+      @Configuration
+      public class KafkaTopicConfig {
+
+          @Bean
+          public NewTopic newTopic(){
+              return new NewTopic("new-topic-api", 3, (short) 1);
+          }
+      }
+      ```
+    - When we want to create a topic without creating a bean, then we need to do it with admin rights and the code is like:
+      ```java
+      package com.gomad.kafkaproducer.controller;
+
+      @RestController 
+      @RequestMapping("/api/producer")
+      public class KafkaProducer {
+
+        @Value("${spring.kafka.producer.bootstrap-servers}")
+        private String bootstrapServers;
+
+        public boolean createNewTopic(
+                String topic,
+                int partitionCount,
+                int replicationCount) {
+
+            Map<String, Object> config = Map.of(
+                    AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG,
+                    bootstrapServers
+            );
+
+            try (AdminClient adminClient = AdminClient.create(config)) {
+
+                NewTopic newTopic = new NewTopic(
+                        topic,
+                        partitionCount,
+                        (short) replicationCount
+                );
+
+                adminClient.createTopics(
+                        java.util.Collections.singleton(newTopic)
+                ).all().get();
+
+                return true;
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                return false;
+            }
+        }
+
+
+        @GetMapping("/create-topic")
+        public String createTopic(@RequestParam String topic,@RequestParam int partitionCount,@RequestParam int replicationCount){
+            boolean status = createNewTopic(topic, partitionCount, replicationCount);
+            return status ? "Created topic" : "Error in topic creation";
+        }
+      }
+      ```
+    - Note:
+      - With bean type, topic will be created automatically
+      - API type i.e without bean, ```http://localhost:8080/api/producer/create-topic?topic=new-topic-api-chrome&partitionCount=3&replicationCount=1``` is the api to create a new topic.
+      - ```text
+        [appuser@f96fa5f179b1 ~]$ kafka-topics --list --bootstrap-server localhost:9092
+        __consumer_offsets
+        my-topic
+        new-topic
+        new-topic-2 ------------------------------------> created on reference
+        new-topic-api ----------------------------------> created by bean
+        new-topic-api-chrome ---------------------------> created by api
+        [appuser@f96fa5f179b1 ~]$
+        ```
+    - #### Serialization & Deserialization of Kafka objects:
+      - In above examples, we are just sending strings but in real world, we will have java objects like RiderLocation:
+        ```java
+        <!-- Consumer Level -->
+        package com.gomad.kafkaconsumer.models;
+
+        <!-- Producer Level -->
+        package com.gomad.kafkaproducer.models;
+
+        @Data
+        @NoArgsConstructor
+        @AllArgsConstructor
+        public class RiderLocation {
+
+            private String riderId;
+            private double latitude;
+            private double longitude;
+        }
+        ```
+      - In such scenarios we need to configure for 
+        - **serialization** in producer level like:
+          ```yaml
+          spring:
+            application:
+              name: kafkaproducer
+            kafka:
+              producer:
+                bootstrap-servers: localhost:9092
+                key-serializer: org.apache.kafka.common.serialization.StringSerializer
+                value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+                properties:
+                  spring.json.add.type.headers: false
+          ```
+        - **de-serialization** in consumer level like:
+          ```yaml
+          spring:
+            application:
+              name: kafkaconsumer
+            kafka:
+              consumer:
+                bootstrap-servers: localhost:9092
+                key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+                value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+                properties:
+                  spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+                  spring.json.trusted.packages: "*"
+                  spring.json.value.default.type: com.gomad.kafkaconsumer.models.RiderLocation
+          ```
+      
+      - Now in producer, we need to modify existing kafkaTemplate or create a new kafkatemplate:
+        ```java
+        package com.gomad.kafkaproducer.controller;
+
+        import com.gomad.kafkaproducer.models.RiderLocation;
+        import lombok.RequiredArgsConstructor;
+        import org.springframework.kafka.core.KafkaTemplate;
+        import org.springframework.web.bind.annotation.PostMapping;
+        import org.springframework.web.bind.annotation.RequestMapping;
+        import org.springframework.web.bind.annotation.RequestParam;
+        import org.springframework.web.bind.annotation.RestController;
+
+        @RestController
+        @RequestMapping("/api/rider/producer")
+        @RequiredArgsConstructor
+        public class KafkaRiderProducer {
+
+            private final KafkaTemplate<String, RiderLocation> kafkaTemplate;
+
+            @PostMapping("/send")
+            public String sendMessage(@RequestBody RiderLocation location){
+                kafkaTemplate.send("riders", location);
+                return String.format("Message sent is %s", location.getRiderId());
+            }
+        }
+        ```
+        - It will create a new topic **riders** and kafkaTemplate is using **RiderLocation**.
+      - Now in consumer, we will create normal listener like:
+        ```java
+        package com.gomad.kafkaconsumer.services;
+
+        import com.gomad.kafkaconsumer.models.RiderLocation;
+        import org.springframework.kafka.annotation.KafkaListener;
+        import org.springframework.stereotype.Component;
+
+        @Component 
+        public class KafkaConsumer {
+
+            @KafkaListener(topics = "riders", groupId = "my-group")
+            public void listen2(RiderLocation location){
+                System.out.println("Rider message is " + location.toString());
+            }
+
+        }
+        ```
+      - Testing: 
+        - Producer sending rider location
+        ![KafkaRiderLocationSending](images/KafkaRiderLocationSending.png)
+        - Kafka Consumer Console level log:
+        ![KafkaConsumerConsoleLevelRiderLog](images/KafkaConsumerConsoleLevelRiderLog.png)
+        ![KafkaBashLevelRiderLog](images/KafkaBashLevelRiderLog.png)
+        
+- ### Cloud functions:
+  - #### Functional Interfaces:
+    ```java
+    import java.util.function.Consumer;
+    import java.util.function.Function;
+    import java.util.function.Predicate;
+    import java.util.function.Supplier;
+
+    public class JavaFunction {
+        public static void main(String[] args) {
+            
+            Function<String, Integer> getLength = word -> word.length();
+
+            System.out.println(getLength.apply("govind")); // 6
+
+            Consumer<String> print = word -> System.out.println(word);
+            print.accept("this is govind printed from consumer"); // this is govind printed from consumer
+
+            Supplier<String> create = () -> "This is created from supplier";
+            System.out.println(create.get()); // This is created from supplier
+
+            Predicate<Integer> isMajor = age -> age >= 18;
+            System.out.println(isMajor.test(20)); // true
+        }
+    }
+    ```
+
+  - #### Spring cloud function
     
 
 
