@@ -3630,10 +3630,131 @@ Receive Plain Text Configuration
       +--------------+       +--------------+    +----------> [Kafka]
       ```
     - Means same code will be there, but in pom.xml, we will change the dependencies and small configuration and rest will be taken care by **spring cloud stream**
-    
+  - #### Streams for Kafka:
+    - Dependencies needed are: [Same for both producer and consumer]
+      ```xml
+      <!-- Springboot Starter -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter</artifactId>
+      </dependency>
 
-    
+      <!-- Stream  -->
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-stream</artifactId>
+      </dependency>
 
+      <!-- kafka stream and here we can change this to rabbitmq -->
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-stream-binder-kafka</artifactId>
+      </dependency>
+
+      <!-- Object serialization -->
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-jackson</artifactId>
+      </dependency>
+
+      <!-- Lombok for getters & setters -->
+      <dependency>
+        <groupId>org.projectlombok</groupId>
+        <artifactId>lombok</artifactId>
+        <optional>true</optional>
+      </dependency>
+      ```
+    - Producer end:
+      ```java
+      package com.gomad.kafkaproducer.controller;
+
+      import com.gomad.kafkaproducer.models.RiderLocation;
+      import lombok.extern.slf4j.Slf4j;
+      import org.springframework.context.annotation.Bean;
+      import org.springframework.stereotype.Component;
+
+      import java.util.function.Supplier;
+
+      @Component
+      @Slf4j
+      public class KafkaRiderProducerStream {
+
+          @Bean
+          public Supplier<RiderLocation> sendRiderLocation(){
+              return () -> {
+                  RiderLocation location = new RiderLocation("rider123", 34.56, 145.67);
+                  log.info("Sending location for {}", location.getRiderId());
+                  return location;
+              };
+          }
+      }
+      ```
+      ---
+      ```yaml
+        spring:
+          cloud:
+            function:
+              definition: sendRiderLocation
+
+            stream:
+              bindings:
+                sendRiderLocation-out-0:
+                  destination: riders-stream
+                  content-type: application/json
+                  producer:
+                    poller:
+                      fixed-delay: 5000
+
+              kafka:
+                binder:
+                  brokers: localhost:9092
+      ```
+      - **sendRiderLocation** used in yaml file should be as same as in java method.
+    
+    - Consumer end:
+      ```java
+      package com.gomad.kafkaconsumer.services;
+
+      import com.gomad.kafkaconsumer.models.RiderLocation;
+      import lombok.extern.slf4j.Slf4j;
+      import org.springframework.context.annotation.Bean;
+      import org.springframework.context.annotation.Configuration;
+
+      import java.util.function.Consumer;
+
+      @Configuration
+      @Slf4j
+      public class KafkaRiderConsumerStream {
+
+          @Bean
+          public Consumer<RiderLocation> riderLocationConsumer(){
+              return location -> log.info("RiderLocation: {}", location.toString());
+          }
+      }
+      ```
+      ---
+      ```yaml
+      spring:
+        cloud:
+          function:
+            definition: riderLocationConsumer
+
+          stream:
+            bindings:
+              riderLocationConsumer-in-0:
+                destination: riders-stream
+                content-type: application/json
+                group: rider-consumer-group
+
+            kafka:
+              binder:
+                brokers: localhost:9092
+      ```
+      - **riderLocationConsumer** used in yaml file should be as same as in java method.
+  - #### Testing kafka streams:
+    ![StreamskafkaProducerConsumerConsole](images/StreamskafkaProducerConsumerConsole.png)
+    - In producer side [left side], "Sending location for rider123" is logging for every 5 seconds from "Supplier".
+    - In consumer side [right side], "RiderLocation: RiderLocation(riderId=rider123, latitude=34.56, longitude=145.67)" is logging for every 5 seconds from "Consumer"
 
 ## Another Topic
 

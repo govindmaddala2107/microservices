@@ -1,15 +1,22 @@
+
 spring:
   application:
     name: kafkaconsumer
-  kafka:
-    consumer:
-      bootstrap-servers: localhost:9092
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
-      properties:
-        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-        spring.json.trusted.packages: "*"
-        spring.json.value.default.type: com.gomad.kafkaconsumer.models.RiderLocation
+
+  cloud:
+    function:
+      definition: riderLocationConsumer
+
+    stream:
+      bindings:
+        riderLocationConsumer-in-0:
+          destination: riders-stream
+          content-type: application/json
+          group: rider-consumer-group
+
+      kafka:
+        binder:
+          brokers: localhost:9092
 
 server:
   port: 8081
