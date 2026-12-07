@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: consumer
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+rabbitmq:
+  exchange:
+    name: producer.exchange
+  queue:
+    name: producer.queue
+  routing:
+    key: producer.tracking
+
+server:
+  port: 8084
