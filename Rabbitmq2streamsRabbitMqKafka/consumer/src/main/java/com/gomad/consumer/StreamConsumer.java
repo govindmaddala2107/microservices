@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 @Service
-public class StreamRabbitMqConsumer {
+public class StreamConsumer {
 
 //    @RabbitListener(queues = "${rabbitmq.queue.name}")
 //    public void handleProducerEvent(Map<String, Object> event){

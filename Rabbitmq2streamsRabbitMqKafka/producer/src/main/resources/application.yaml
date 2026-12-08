@@ -25,6 +25,25 @@
 #########--->[Default RabbitMQ]<---#########
 
 #########--->[Stream RabbitMQ]<---#########
+#spring:
+#  application:
+#    name: producer
+#
+#  cloud:
+#    stream:
+#      bindings:
+#        getInstanceInfo-out-0:
+#          destination: producer.exchange
+#          content-type: application/json
+#
+#      rabbit:
+#        bindings:
+#          getInstanceInfo-out-0:
+#            producer:
+#              routing-key-expression: "'producer.tracking'"
+#########--->[Stream RabbitMQ]<---#########
+
+#########--->[Stream Kafka]<---#########
 spring:
   application:
     name: producer
@@ -36,21 +55,10 @@ spring:
           destination: producer.exchange
           content-type: application/json
 
-      rabbit:
-        bindings:
-          getInstanceInfo-out-0:
-            producer:
-              routing-key-expression: "'producer.tracking'"
-
-#rabbitmq:
-#  exchange:
-#    name: producer.exchange
-#  queue:
-#    name: producer.queue
-#  routing:
-#    key: producer.tracking
-#########--->[Stream RabbitMQ]<---#########
-
+      kafka:
+        binder:
+          brokers: localhost:9092
+#########--->[Stream Kafka]<---#########
 
 server:
   port: 8080

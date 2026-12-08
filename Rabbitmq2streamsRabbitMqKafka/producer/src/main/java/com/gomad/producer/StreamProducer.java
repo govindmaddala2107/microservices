@@ -1,7 +1,7 @@
 package com.gomad.producer;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+//import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,8 +12,8 @@ import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/rabbitmq")
-public class StreamRabbitMqProducer {
+@RequestMapping("/api")
+public class StreamProducer {
 
     @Value("${server.port}")
     private String port;

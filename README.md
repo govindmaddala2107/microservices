@@ -4344,7 +4344,68 @@ Receive Plain Text Configuration
     ![StreamRabbitMQConsumer](images/StreamRabbitMQConsumer.png)
 
 - ### Transitioning from Spring cloud stream RabbitMQ to Kafka:
-  
+  - Dependencies are same in both Producer and Consumer:
+    ```xml
+    <!--	Stream Dependency	-->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-stream</artifactId>
+		</dependency>
+		<!-- Kafka -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-stream-binder-kafka</artifactId>
+		</dependency>
+		<!-- Kafka -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jackson</artifactId>
+		</dependency>
+		<!--	Stream Dependency	-->
+    ```
+  - No codes are there and is as same as stream rabbitmq.
+  - Configuration changes are:
+    ```yaml
+    #########--->[Stream Producer Kafka]<---#########
+    spring:
+      application:
+        name: producer
+
+      cloud:
+        stream:
+          bindings:
+            getInstanceInfo-out-0:
+              destination: producer.exchange
+              content-type: application/json
+
+          kafka:
+            binder:
+              brokers: localhost:9092
+    #########--->[Stream Producer Kafka]<---#########
+
+    #########--->[Stream Consumer Kafka]<---#########
+    spring:
+      application:
+        name: producer
+
+      cloud:
+        function:
+          definition: handleProducerEvent
+        stream:
+          bindings:
+            handleProducerEvent-in-0:
+              destination: producer.exchange
+              group: handleProducerEvent-group
+              content-type: application/json
+          kafka:
+            binder:
+              brokers: localhost:9092
+    #########--->[Stream Consumer Kafka]<---#########
+    ```
+  - Testing:
+    ![StreamKafkaProducer](images/StreamKafkaProducer.png)
+    ![StreamKafkaConsumer](images/StreamKafkaConsumer.png)
+
 
 ## Different Messaging Models:
 - ### Queue [Point-to-Point Messaging Model]
