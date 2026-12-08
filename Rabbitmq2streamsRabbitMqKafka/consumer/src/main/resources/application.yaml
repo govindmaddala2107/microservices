@@ -1,25 +1,49 @@
+#########--->[Default RabbitMQ]<---#########
+#spring:
+#  application:
+#    name: consumer
+#  rabbitmq:
+#    host: localhost
+#    port: 5672
+#    username: guest
+#    password: guest
+#
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: "*"
+#
+#rabbitmq:
+#  exchange:
+#    name: producer.exchange
+#  queue:
+#    name: producer.queue
+#  routing:
+#    key: producer.tracking
+#########--->[Default RabbitMQ]<---#########
+
+#########--->[Stream RabbitMQ]<---#########
 spring:
   application:
-    name: consumer
-  rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    name: producer
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: "*"
+  cloud:
+    function:
+      definition: handleProducerEvent
+    stream:
+      bindings:
+        handleProducerEvent-in-0:
+          destination: producer.exchange
+          group: handleProducerEvent-group
+          content-type: application/json
 
-rabbitmq:
-  exchange:
-    name: producer.exchange
-  queue:
-    name: producer.queue
-  routing:
-    key: producer.tracking
+      rabbit:
+        bindings:
+          handleProducerEvent-in-0:
+            producer:
+              routing-key-expression: "'producer.tracking'"
+#########--->[Stream RabbitMQ]<---#########
 
 server:
   port: 8081

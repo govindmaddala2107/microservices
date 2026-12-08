@@ -4206,6 +4206,197 @@ Receive Plain Text Configuration
     ![DefaultRabbitMQManagerAfterConsuming](images/DefaultRabbitMQManagerAfterConsuming.png)
 
 - ### Spring cloud stream RabbitMQ:
+  - Dependencies needed in both producer and consumer are:
+    ```xml
+    <!--	Stream RabbitMQ Dependency	-->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-stream</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-stream-binder-rabbit</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-jackson</artifactId>
+		</dependency>
+		<!--	Stream RabbitMQ Dependency	-->
+    ```
+  - Now in producer, we created **StreamRabbitMqProducer**:
+    ```java
+    package com.gomad.producer;
+
+    import lombok.RequiredArgsConstructor;
+    import org.springframework.amqp.rabbit.core.RabbitTemplate;
+    import org.springframework.beans.factory.annotation.Value;
+    import org.springframework.cloud.stream.function.StreamBridge;
+    import org.springframework.web.bind.annotation.GetMapping;
+    import org.springframework.web.bind.annotation.RequestMapping;
+    import org.springframework.web.bind.annotation.RestController;
+
+    import java.util.Map;
+
+    @RestController
+    @RequiredArgsConstructor
+    @RequestMapping("/api/rabbitmq")
+    public class StreamRabbitMqProducer {
+
+        @Value("${server.port}")
+        private String port;
+
+        private final String instanceId = java.util.UUID.randomUUID().toString();
+
+        // Here bridge can be used to create message on some event, we can use supplier also but it is like continuous streaming.
+        private final StreamBridge streamBridge;
+
+        // private final RabbitTemplate rabbitTemplate;
+        // @Value("${rabbitmq.exchange.name}")
+        // private String exchangeName;
+        // @Value("${rabbitmq.routing.key}")
+        // private String routingKey;
+
+        @GetMapping("/stream")
+        public String getInstanceInfo(){
+            System.out.printf("Request received at instance running on port: %s\n", port);
+            // rabbitTemplate.convertAndSend(exchangeName, routingKey, Map.of("id", instanceId, "status", "true"));
+            streamBridge.send("getInstanceInfo-out-0", Map.of("id", instanceId, "status", "true"));
+            return String.format("Instance served by PORT: %s. Instance ID: %s", port, instanceId);
+        }
+    }
+    ```
+  - In producer, configuration is: 
+    ```yaml
+    spring:
+      application:
+        name: producer
+
+      cloud:
+        stream:
+          bindings:
+            getInstanceInfo-out-0:   # it is as same as method where streamBridge is used.
+              destination: producer.exchange
+              content-type: application/json
+
+          rabbit:
+            bindings:
+              getInstanceInfo-out-0:
+                producer:
+                  routing-key-expression: "'producer.tracking'"
+    ```
+  - Producer Testing:
+    - Stream RabbitMQ Producer on **http://localhost:8080/api/rabbitmq/stream**
+    ![StreamRabbitMQProducer](images/StreamRabbitMQProducer.png)
+    - Old consumer, in which still stream didn't get configured, is consuming updated producer.
+    ![DefaultRabbitMQConsumerBeforeStream](images/DefaultRabbitMQConsumerBeforeStream.png)
+  
+  - In Consumer, we have removed that **DefaultRabbitMQConfiguration** and created **StreamRabbitMqConsumer**:
+    ```java
+    package com.gomad.consumer;
+    import org.springframework.context.annotation.Bean;
+    import org.springframework.stereotype.Service;
+
+    import java.util.Map;
+    import java.util.function.Consumer;
+
+    @Service
+    public class StreamRabbitMqConsumer {
+
+    //    @RabbitListener(queues = "${rabbitmq.queue.name}")
+    //    public void handleProducerEvent(Map<String, Object> event){
+    //        System.out.println("Producer queue message is " + event);
+    //    }
+
+        @Bean
+        public Consumer<Map<String, Object>> handleProducerEvent(){
+            return event -> {
+                System.out.println("Producer stream queue message from consumer is " + event);
+            };
+        }
+    }
+    ```
+  - In Consumer, configuration setup is:
+    ```yaml
+    spring:
+      application:
+        name: producer
+
+      cloud:
+        function:
+          definition: handleProducerEvent # cloud.function.definition is used since it has Consumer which is from Utils but not from Cloud.
+        stream:
+          bindings:
+            handleProducerEvent-in-0:    # handleProducerEvent is as same as method name in consumer where this consumer is used.
+              destination: producer.exchange
+              group: handleProducerEvent-group
+              content-type: application/json
+
+          rabbit:
+            bindings:
+              handleProducerEvent-in-0:
+                producer:
+                  routing-key-expression: "'producer.tracking'"
+    ```
+  - Testing Stream Consumer
+    - Stream RabbitMQ Producer on **http://localhost:8080/api/rabbitmq/stream**
+    ![StreamRabbitMQProducer](images/StreamRabbitMQProducer.png)
+    - Stream Rabbit Consumer is:
+    ![StreamRabbitMQConsumer](images/StreamRabbitMQConsumer.png)
+
+- ### Transitioning from Spring cloud stream RabbitMQ to Kafka:
+  
+
+## Different Messaging Models:
+- ### Queue [Point-to-Point Messaging Model]
+  - One message is delivered to one consumer only.
+  - Means one request will be go to queue and consumer will pick it and process it and others don't see it.
+    ```text
+    +-----------+                        +----------+
+    |           |                        |          |
+    | Producer  | ---------------------> | Consumer |
+    |           |                        |          |
+    +-----------+                        +----------+
+    ```
+- ### Publish-Subscribe [Pub-Sub Model]
+  - Messages are broadcasted to multiple subscribers.
+  - Each consumer (youtube subscriber) will get message (video).
+    ```text
+    +-----------+             +--------> [ Consumer ]
+    |           |             |           
+    | Producer  | ------------|--------> [ Consumer ]
+    |           |             |          
+    +-----------+             +--------> [ Consumer ]
+    ```
+- ### What sort of model does RabbitMQ and Kafka follows?
+  - RabbitMQ is mainly built around Queue (Point-to-Point) but it can do Pub-Sub using fanout/topic exchanges.
+  - kafka is naturally built for Pub-Sub (events are broadcasted to anyone interested), though it can also mimic queue-like behaviour.
+- ### RabbitMQ vs Kafka
+  | Feature | RabbitMQ | Kafka |
+  |---|---|---|
+  | **Message Model** | Traditional messaging (push-based). | Streaming platform (pull-based, event log). |
+  | **Delivery Style** | Messages are pushed to consumers. | Consumers pull messages when ready. |
+  | **Persistence** | Messages are persisted until delivered or expiring. | Events are stored for a fixed time (like 7 days), even after consumption. |
+  | **Ordering** | Per queue — not global. | Per partition — very strict ordering inside partitions. |
+  | **Scaling** | Good for many queues and many consumers, not optimized for millions/sec throughput. | Designed for huge scale, high-throughput (millions of events/sec). |
+  | **Use Case** | Tasks, commands, small reliable messages, RPC-style comms. | Event sourcing, real-time analytics, data streaming, pipelines. |
+  | **Acknowledgement** | ACK/NACK per message. | Offset tracking — consumers remember their read position. |
+  | **Latency** | Very low (good for real-time communication). | Slightly higher, optimized for huge volume and replaying old messages. |
+  | **Message Replay** | Hard — once consumed and deleted, can't get it back. | Easy — consumer can re-read old events from Kafka. |
+  | **Built-in Routing** | Exchanges (direct, fanout, topic) provide smart routing. | No built-in routing; you manage topics and partitions. |
+  | **Streaming Support** | Yes (newer versions) via RabbitMQ Streams plugin — but still maturing. | Built from day 1 for streaming. |
+  | **Setup and Management** | Simple to medium complexity. | Heavier setup (ZooKeeper needed sometimes), tuning needed. |
+  - #### Choose RabbitMQ when
+    - You need fast, reliable delivery of small messages (e.g., order placed → send email).
+    - You want built-in routing logic (direct, topic, fanout exchanges).
+    - You want to acknowledge or retry individual messages easily.
+    - You are building task queues (e.g., send SMS, generate PDF).
+    - You don't need to store data long term - just deliver and forget.
+  - #### Choose Kafka when
+    - You need to store and stream huge volumes of data long-term (logs, events, metrics).
+    - You want to replay events (analytics, rebuilding state, event sourcing).
+    - You have many consumers reading the same data independently.
+    - You want to build real-time data pipelines (stream processing, machine learning ingestion).
+    - You care more about scalability and throughput than super-low latency.
 
 ## Another Topic
 
