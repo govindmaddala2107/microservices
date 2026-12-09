@@ -4459,6 +4459,115 @@ Receive Plain Text Configuration
     - You want to build real-time data pipelines (stream processing, machine learning ingestion).
     - You care more about scalability and throughput than super-low latency.
 
+## Security using KeyCloak:
+- ### KeyCloak
+- ### KeyCloak Installation & Setup:
+  - Refer [KeyCloak Docker stup documents](https://www.keycloak.org/getting-started/getting-started-docker)
+  - Using docker command we can install it in local like:
+    ```powershell
+    docker run -d -p 127.0.0.1:8443:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.8.2 start-dev
+    ```
+    - In local, it runs on **http://localhost:8443/** and username is admin and password is admin by default.
+- ### KeyCloak Screens:
+  - Login Screen
+  ![KeyCloakLoginPage](images/KeyCloakLoginPage.png)
+  - Home Screen
+  ![KeyCloakHomePage](images/KeyCloakHomePage.png)
+  - Creating Users:
+    ```text
+    [Users] -> [Add user] -> [Fill all details or just username] -> [Create] ->
+    [Role Mapping Tab] -> [Assign Role] -> [Realm Roles] -> [Admin] -> [Assign]
+    [Credentials Tab] -> [Set Password] -> [Save] -> [Details Tab] -> [Save]
+    ```
+    ![KeyCloakUser](images/KeyCloakUser.png)
+- ### KeyCloak Core Concepts:
+  - #### KeyCloack Server:
+    - This is the main system that runs and manages everything. It gives you:
+      - A login screen.
+      - A dashboard to manage users and apps.
+      - APIs to connect your app with Keycloak.
+  - #### Realm:
+    - A Realm is like a workspace or a group inside Keycloak.
+  - #### Clients
+    - A Client is just an **application** (web, mobile, API) that connects to keycloak for login.
+  - #### Users
+    - These are the **actual users** - Employees, Customers, Admns.
+  - #### Roles
+    - Roles define **permissions**.
+  - #### Identity Providers
+    - KeyCloak supports this using **Identity Providers**.
+  - #### Protocols:
+    - These are the **languages** Keycloack uses to talk to apps.
+    - These are:
+        - OIDC (OpenID COnnect) and
+        - SAML
+  - #### Summary
+    | Term | Think of it As... | Example |
+    | --- | --- | --- |
+    | Realm | Group of users + apps | HR Realm, Sales Realm |
+    | Client | An app that uses KeyCloack login | React App, mobile App |
+    | User | A person who logs in | gomad, rogo |
+    | Role | What a user can do | viewer, admin, editor |
+    | Identity Provider | External login option | Google, Github, Facebook |
+    | OIDC/SAML | Protocols for secure login communication | App <--> Keycloak login handshake |
+    | | | |
+- ### Different protocols for authentication with Keycloak:
+  - An authentication protocol is like a set of rules that helps 2 systems **talk securely** when loggin in a user. Keycloak uses 2 authentication protocols viz., **OIDC** and **SAML**.
+  - #### OIDC (OpenID connect)
+    - Modern and used in most app because of its light weight in nature.
+    - Built on top of OAuth2
+    - Uses JWT tokens.
+    - Works with modern apps: React, Angular, Springboot, Node.js, mobile apps.
+    - If you're building modern web/mobile apps, use OIDC.
+  - #### SAML (Security Assertion Markup Language)
+    - Used in older enterprise apps.
+    - Based on XML.
+    - Often used in large organizations and legacy systems.
+    - More common in Java EE, Older ERP systems, or SaaS apps like Salesforce.
+    - If you're integrating older enterprise apps, use OIDC.
+  - #### Some differences:
+    | Feature | OIDC | SAML |
+    | --- | --- | --- |
+    | Format | JSON (JWT Tokens) | XML |
+    | Token Type | Access/ID tokens | SAML Assertions |
+    | Easier to Integrate | ✅ Yes | ❌ Not as easy |
+    |  |  |  |
+- ### OAuth2.0 and Different flows:
+  - Before OAuth, we have to share our credentials with the application all the time. With this, **problems** can be like:
+    - Security risk
+    - Limited control
+    - Inconvenience.
+  - OAuth (Open Authorization) is a **standard protocol** that allows users to **grant third-party applications** access to their information without sharing their passwords.
+  - OAuth is need to enable secure and easy access to user information by third-party applications without compromising the users' credentials (like passwords).
+  - #### Flow of OAuth2.0 working:
+    - User clicks **Login with Google**
+    - App sends you to Google to login in.
+    - You give permissions & Google says "OK".
+    - App receives a authorization code from Google.
+    - App uses that code to talk to Google (but not your password) and get access token.
+    - App further uses that token to get necessary details from Google.
+    - ##### Why this is secure ?
+      - Authorization code is temporary and short-lived.
+      - Password is entered on Google's secure login page but not on App.
+      - Token is exchanged server-to-server and not visible in the browser.
+  - #### Some key terms w.r.t OAuth:
+    - **Resource Owner (User)**: person who owns the account.
+    - **Third-Party Application**: Application which wants access to your account.
+    - **Resource Server**: This is the server that holds the data that application wants to access.
+    - **Authorization Server**: This server handles the authentication (logging in) and authorization (granting permissions).
+    - **Client**: This is the application that requests access to the resource server on behalf of the user.
+  - #### OAUTH2.0 Flows:
+    - ##### Authorization Code flow:
+      - used by web apps and backend server.
+      - this involves making use of authorization code which is returned by authorization server and backend exchanges it for a token.
+      - Since code is involved, it is called as Authorization code flow.
+    ##### Authorization Code flow with PKCE:
+      - It is more secure than first flow and if there is frontend application, then this flow is highly recommened.
+    ##### Client Credentials flow:
+      - If there is machine-to-machine communication or server-to-server communication, then this is recommened. 
+      - There will be no login screen, just involves making use of tokens only.
+
+
 ## Another Topic
 
 kafka-console-producer --topic my-topic --bootstrap-server localhost:9092 --property "parse.key=true" --property "key.separator=:"
