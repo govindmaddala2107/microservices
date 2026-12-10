@@ -4566,18 +4566,206 @@ Receive Plain Text Configuration
     ##### Client Credentials flow:
       - If there is machine-to-machine communication or server-to-server communication, then this is recommened. 
       - There will be no login screen, just involves making use of tokens only.
+- ### Implementing Authorization Code Flow:
+  - #### Dependencies needed:
+    - Web 
+    - OAuth2.0 Client
+  - #### KeyCloack Side Settings:
+    - Create realm: [Manage Realms] -> [Create Realm] -> [Create] -> [Click on Master to make it Current Realm if you want to]
+    ![KeyCloakCreateRealm](images/KeyCloakCreateRealm.png)
+    ![KeyCloakAllRealms](images/KeyCloakAllRealms.png)
+    - Creating Client: General Settings [Clients] -> [Create Client]
+    ![KeyCloakCreatingClient](images/KeyCloakCreatingClient.png)
+    - Entering Client ID:
+    ![KeyCloakClientCreation1](images/KeyCloakClientCreation1.png)
+    - Creating Client: Capability Config
+    ![KeyCloakClientCreation2](images/KeyCloakClientCreation2.png)
+    - On making chnages: Enable Client Authorization and Direct Access Grants.
+    ![KeyCloakClientCreation3](images/KeyCloakClientCreation3.png)
+    - Creating Client: Login Settings
+    ![KeyCloakClientCreation4](images/KeyCloakClientCreation4.png)
+    - Review and Save:
+    - Getting client secret: [Clients] -> [oauth2-gomad-auth-code-flow] -> [Credentials Tab]
+    ![KeyCloakClientCreation7](images/KeyCloakClientCreation7.png)
+    - Getting **OpenID Endpoint Configuration**: [here](http://localhost:8443/realms/gomad/.well-known/openid-configuration)
+    ![KeyCloakClientCreation8](images/KeyCloakClientCreation8.png)
+    - It gives like below and get value of **issuer**
+    ![KeyCloakClientCreation9](images/KeyCloakClientCreation9.png)
+    - Creating users in gomad realm. So make it Current realm.
+    ![KeyCloakClientCreation10](images/KeyCloakClientCreation10.png)
+    - Create users in gomad realm by [Users] -> [Create User]
+    - If you have any json file, using that also we can import the client.  [Clients] -> [Import Client]. Keep below JSON in one file and import and client will be created for above one.
+      ```json
+      {
+        "clientId": "oauth2-gomad-auth-code-flow",
+        "name": "",
+        "description": "",
+        "rootUrl": "http://localhost:8080",
+        "adminUrl": "",
+        "baseUrl": "http://localhost:8080",
+        "surrogateAuthRequired": false,
+        "enabled": true,
+        "alwaysDisplayInConsole": false,
+        "clientAuthenticatorType": "client-secret",
+        "secret": "a9PmBohk7OyVs8MBqDdiwKZW3vCX3pltwyYrhiffxzvKV47SCxJpGhQoHZrNMf84dIePCNIHuqP91iDC6BA8qP",
+        "redirectUris": [
+          "http://localhost:8080/login/oauth2/code/*"
+        ],
+        "webOrigins": [
+          "http://localhost:8080"
+        ],
+        "notBefore": 0,
+        "bearerOnly": false,
+        "consentRequired": false,
+        "standardFlowEnabled": true,
+        "implicitFlowEnabled": false,
+        "directAccessGrantsEnabled": false,
+        "serviceAccountsEnabled": false,
+        "publicClient": false,
+        "frontchannelLogout": true,
+        "protocol": "openid-connect",
+        "attributes": {
+          "logout.confirmation.enabled": "false",
+          "client.secret.creation.time": "1796867136",
+          "standard.token.exchange.enabled": "false",
+          "oauth2.jwt.authorization.grant.enabled": "false",
+          "post.logout.redirect.uris": "http://localhost:8080/*",
+          "frontchannel.logout.session.required": "true",
+          "oauth2.device.authorization.grant.enabled": "false",
+          "backchannel.logout.revoke.offline.tokens": "false",
+          "realm_client": "false",
+          "oidc.ciba.grant.enabled": "false",
+          "backchannel.logout.session.required": "true",
+          "display.on.consent.screen": "false",
+          "dpop.bound.access.tokens": "false"
+        },
+        "authenticationFlowBindingOverrides": {},
+        "fullScopeAllowed": true,
+        "nodeReRegistrationTimeout": -1,
+        "defaultClientScopes": [
+          "web-origins",
+          "acr",
+          "profile",
+          "roles",
+          "basic",
+          "email"
+        ],
+        "optionalClientScopes": [
+          "address",
+          "phone",
+          "offline_access",
+          "organization",
+          "microprofile-jwt"
+        ],
+        "access": {
+          "view": true,
+          "configure": true,
+          "manage": true
+        }
+      }
+      ```
+  
+  - #### Configuration setting in springboot:
+    ```yaml
+    spring:
+      application:
+        name: auth-code-flow
 
+      security:
+        oauth2:
+          client:
+            registration:
+              oauth2-gomad-auth-code-flow:
+                client-id: oauth2-gomad-auth-code-flow
+                client-secret: a9PmBohk7OyVs8MBqDdiwKZW3vCX3pltwyYrhiffxzvKV47SCxJpGhQoHZrNMf84dIePCNIHuqP91iDC6BA8qP
+                scope:
+                  - openid
+                  - profile
+                  - roles
+                  - email
+                authorization-grant-type: authorization_code
+                redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
 
-## Another Topic
+            provider:
+              oauth2-gomad-auth-code-flow:
+                issuer-uri: http://localhost:8443/realms/gomad
+      ```
+  - #### Code:
+    ```java
+    package com.gomad.auth_code_flow.controllers;
 
-kafka-console-producer --topic my-topic --bootstrap-server localhost:9092 --property "parse.key=true" --property "key.separator=:"
+    import org.springframework.http.HttpStatus;
+    import org.springframework.http.ResponseEntity;
+    import org.springframework.web.bind.annotation.GetMapping;
+    import org.springframework.web.bind.annotation.RequestMapping;
+    import org.springframework.web.bind.annotation.RestController;
 
+    import java.util.HashMap;
+    import java.util.Map;
 
-```powershell
+    @RestController
+    @RequestMapping("/api/home")
+    public class HomeController {
 
-```
+        @GetMapping("/")
+        public ResponseEntity<Map<String, Object>> home(){
+            Map<String, Object> userData = new HashMap<>();
+            userData.put("message", "Welcome Home..!");
+            return new ResponseEntity<>(userData, HttpStatus.OK);
+        }
 
---bootstrap-server localhost:9092
+        @GetMapping("/details")
+        public ResponseEntity<Map<String, Object>> userDetails(OAuth2AuthenticationToken token){
+            Map<String, Object> userData = new HashMap<>();
+            System.out.println(token.toString());
+            System.out.println(token.getPrincipal().toString());
+            userData.put("email", token.getPrincipal().getAttribute("email"));
+            userData.put("name", token.getPrincipal().getAttribute("name"));
+            userData.put("message", "Welcome Home..!");
+            return new ResponseEntity<>(userData, HttpStatus.OK);
+        }
+    }
+    ```
+    - Above **OAuth2AuthenticationToken token** and token.toString() will log like:
+      ```
+      OAuth2AuthenticationToken [Principal=Name: [1d9132b2-60f4-411b-8ba3-ab45ac9ae803], Granted Authorities: [[OIDC_USER, SCOPE_email, SCOPE_openid, SCOPE_profile]], User Attributes: [{at_hash=8_q9aMFJNc0cCyBmJE-5_w, sub=1d9132b2-60f4-411b-8ba3-ab45ac9ae803, email_verified=false, iss=http://localhost:8443/realms/gomad, typ=ID, preferred_username=roshini, given_name=roshini, nonce=fupsS9bD4HuYqjXdLdWDasEXqPIZX_W5ceJbhJoRrPQ, sid=EfOzSxDdOGGtqqEzMZKpZ_Ec, aud=[oauth2-gomad-auth-code-flow], acr=0, azp=oauth2-gomad-auth-code-flow, auth_time=2026-12-10T14:19:45Z, name=roshini saragadam, exp=2026-12-10T14:29:06Z, family_name=saragadam, iat=2026-12-10T14:24:06Z, email=roshini@gmail.com, jti=c524d7d3-6333-5996-b2e6-e26efb0a41b6}], Credentials=[PROTECTED], Authenticated=true, Details=WebAuthenticationDetails [RemoteIpAddress=0:0:0:0:0:0:0:1, SessionId=7B71313CE88CEE8840733AF10D48B2D4], Granted Authorities=[OIDC_USER, SCOPE_email, SCOPE_openid, SCOPE_profile]]
+      ```
+    - **token.getPrincipal().toString()** returns like:
+      ```
+      Name: [1d9132b2-60f4-411b-8ba3-ab45ac9ae803], Granted Authorities: [[OIDC_USER, SCOPE_email, SCOPE_openid, SCOPE_profile]], User Attributes: [{at_hash=aUoz3suZAO6IMle8fcIrlw, sub=1d9132b2-60f4-411b-8ba3-ab45ac9ae803, email_verified=false, iss=http://localhost:8443/realms/gomad, typ=ID, preferred_username=roshini, given_name=roshini, nonce=6En_-AJmr4MnmRrytVlgLaRSYo-mHyotyPmqT9FDfwE, sid=EfOzSxDdOGGtqqEzMZKpZ_Ec, aud=[oauth2-gomad-auth-code-flow], acr=0, azp=oauth2-gomad-auth-code-flow, auth_time=2026-12-10T14:19:45Z, name=roshini saragadam, exp=2026-12-10T14:45:11Z, family_name=saragadam, iat=2026-12-10T14:40:11Z, email=roshini@gmail.com, jti=5c22e913-981d-1bd8-379d-d742e05e5903}]
+      ```
+  - #### Testing:
+    - Accessed **http://localhost:8080/api/home
+    ![KeyCloakCodeTesting1](images/KeyCloakCodeTesting1.png)
+    - But it redirected to redirect to some url and in console, you can see redirect uri.
+    ![KeyCloakCodeTesting2](images/KeyCloakCodeTesting2.png)
 
-
+- ### Implementing Client Credentials Flow:
+  - Need: It is an OAuth2.0 flow used when machines (not users) talk to each other.
+  - Example: Here task management API will be run automatically and generate reporting.
+    ```text
+    +----------------------+                     +----------------------+
+    |                      |                     |                      |
+    | Task Management API  | ===================>|       Reporting      |
+    |                      |                     |                      |
+    +----------------------+                     +----------------------+
+    ```
+  - In this flow will be
+    ```text
+    +----------+                                                 +----------+
+    |          | ---------[ Send Client ID and Secret ]--------->|          |
+    |  Client  |                                                 |  Auth    |
+    |          | <--------[    Return Access Token    ]----------| Server   |
+    +----------+                                                 +----------+
+      ^    |
+      |    |                                                      +----------+
+      |    |                                                      |          |
+      |    +----[ Send Request With Authorization Header ]------> |   API    |
+      |                                                           |(Resource)|
+      +---------[   Access Protected Data  ]--------------------- +----------+
+    ```
+  - When to use?
+    - System-to-system (machine-to-machine) calls.
+    - Backend jobs, cron tasks, microservice communications.
+    - No end-users interaction required.
 

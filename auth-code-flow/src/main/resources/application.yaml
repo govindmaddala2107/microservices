@@ -1,3 +1,22 @@
 spring:
   application:
     name: auth-code-flow
+
+  security:
+    oauth2:
+      client:
+        registration:
+          oauth2-gomad-auth-code-flow:
+            client-id: oauth2-gomad-auth-code-flow
+            client-secret: a9PmBohk7OyVs8MBqDdiwKZW3vCX3pltwyYrhiffxzvKV47SCxJpGhQoHZrNMf84dIePCNIHuqP91iDC6BA8qP
+            scope:
+              - openid
+              - profile
+              - roles
+              - email
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+
+        provider:
+          oauth2-gomad-auth-code-flow:
+            issuer-uri: http://localhost:8443/realms/gomad
