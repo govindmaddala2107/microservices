@@ -4769,3 +4769,62 @@ Receive Plain Text Configuration
     - Backend jobs, cron tasks, microservice communications.
     - No end-users interaction required.
 
+
+
+Spring Boot RestClient & OAuth2 Client Credentials Notes
+
+
+1. End-to-End Execution Flowchart
+
+  ```mermaid
+  flowchart TD
+      A([Application Startup: Spring Context Ready]) --> B[CommandLineRunner Executes Task]
+      B --> C["Build OAuth2AuthorizeRequest<br>('keycloak-client', 'machine')"]
+      C --> D["OAuth2AuthorizedClientManager.authorize()"]
+      D --> E{Valid, Unexpired Token<br>in RAM Cache?}
+
+      E -- No --> F["POST /token to Keycloak<br>(Client ID + Client Secret)"]
+      F --> G[Receive New JWT & Store<br>in InMemory Cache]
+      G --> H[Extract Raw JWT Access Token]
+
+      E -- Yes --> H
+
+      H --> I["RestClient Builds GET Request to service2/data<br>(Header: Authorization: Bearer &lt;JWT&gt;)"]
+      I --> J[".retrieve() Sends Request to Service 2"]
+      J --> K{HTTP Response Status<br>2xx Success?}
+
+      K -- No --> L[Throws RestClientResponseException]
+      K -- Yes --> M["Deserialize JSON Body via ParameterizedTypeReference<br>(Converts JSON → Map&lt;String, Object&gt;)"]
+      M --> N["Extract 'message' & Print Output"]
+  ```
+  ![OAuth2 Client Credentials Flowchart](images/oauth2-flow.svg)
+
+2. Migrating from RestTemplate to RestClient
+
+• Fluent API Design: Unlike RestTemplate (which relied on overloaded exchange() methods), RestClient uses a chained, step-by-step builder flow: HTTP method → target URI → headers/body → .retrieve() → response extraction.
+• No-Arg HTTP Methods: Methods like .get() and .post() take no arguments; the target endpoint is passed separately via .uri().
+• Response Extraction:
+	• .retrieve().body(...): Extracts and deserializes the response body directly.
+	• .retrieve().toEntity(...): Wraps the deserialized body inside a ResponseEntity so you can inspect HTTP status codes and response headers.
+	• .exchange(...): Used only when you need low-level access to raw request/response streams or custom status handling without automatic exceptions.
+• Generic Type Deserialization: Because Java erases generic types at runtime, deserializing into generic collections (such as Map<String, Object> or List<T>) requires passing a ParameterizedTypeReference so Jackson knows the exact structure to map.
+• Bean Creation in Spring Boot 4.x: HTTP client auto-configuration is modularized in Spring Boot 4.x, meaning spring-boot-starter-web alone does not auto-register a RestClient.Builder bean. Instantiating RestClient directly via RestClient.create() registers a ready-to-use client with default message converters (including Jackson).
+
+3. OAuth2 Client Credentials Architecture (Machine-to-Machine)
+
+When a backend service calls another protected microservice without a logged-in human user, it uses the OAuth2 Client Credentials grant flow:
+1. ClientRegistrationRepository (Configuration Source):
+	• Auto-configured by Spring Boot from your spring.security.oauth2.client properties.
+	• Stores the identity provider's token-uri along with the client's client-id, client-secret, authorization-grant-type, and scope.
+2. OAuth2AuthorizedClientService (Token Cache):
+	• Backed by an in-memory store (InMemoryOAuth2AuthorizedClientService) that caches active access tokens in RAM.
+	• Prevents your application from making redundant network calls to Keycloak on every outgoing API request.
+3. OAuth2AuthorizedClientManager (Token Orchestrator):
+	• Uses AuthorizedClientServiceOAuth2AuthorizedClientManager, which is specifically designed for background tasks, schedulers, and startup runners (CommandLineRunner) where no active HTTP servlet request or user session exists.
+	• Configured with a clientCredentials() provider so it knows how to authenticate directly with the authorization server (Keycloak).
+	• When authorize() is called, it checks the cache first; if no valid token exists (or if the cached token has expired), it automatically requests a new JWT from Keycloak.
+
+4. Key Troubleshooting Takeaways
+
+• YAML Syntax: Properties in application.yml must use a colon followed by a space (key: value). Using an equals sign (key=value) causes YAML to treat the entire line as a single plain string rather than a nested property, leading to PlaceholderResolutionException errors.
+• @Configuration vs. @Component: Classes defining @Bean factory methods should be annotated with @Configuration rather than @Component so Spring properly proxies inter-bean method calls.

@@ -1,0 +1,157 @@
+<svg class="dark " xmlns="http://www.w3.org/2000/svg" viewBox="0 0 833.5 1018" width="833.5" height="1018" id="mcd4898__root" data-diagram-type="ascii">
+  <style data-mercat-style="universal">.mercat text{font-family:'Google Sans',Roboto,Arial,sans-serif;fill:var(--m-text);dominant-baseline:central}.mercat .m-node .m-shape{fill:var(--m-node-fill);stroke:var(--m-node-stroke);stroke-width:1.5px}.mercat .m-edge .m-path{fill:none;stroke:var(--m-line);stroke-width:1.5px}.mercat .t-label{font-size:13px;font-weight:500}</style>
+  <style data-mercat-style="theme-light">#mcd4898__root{--m-bg:#ffffff;--m-text:#1f1f1f;--m-line:#545454;--m-node-fill:#f8f9fa;--m-node-stroke:#747775}</style>
+  <style data-mercat-style="theme-dark">#mcd4898__root.dark{--m-bg:#1f1f1f;--m-text:#e3e3e3;--m-line:#bfbfbf;--m-node-fill:#2d2e30;--m-node-stroke:#8e918f}</style>
+  <style data-mercat-style="type">#mcd4898__root .rect-pill,#mcd4898__root .stadium-pill{fill:var(--m-bg);stroke:var(--m-node-stroke);stroke-width:1.5px}#mcd4898__root .hex-pill{fill:var(--m-bg);stroke:var(--m-node-stroke);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}#mcd4898__root .label-text{fill:var(--m-text);font-size:13px;font-weight:500;white-space:pre}#mcd4898__root .arrow-line,#mcd4898__root .bus-line{fill:none;stroke:var(--m-line);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}</style>
+  <style data-mercat-style="diagram">#mcd4898__root text{font-family:Google Sans Mono, Roboto Mono, monospace}</style>
+  <g class="mercat mercat-ascii">
+    <defs>
+      <marker id="mcd4898__mk-arrow" refX="9.45" refY="3.4" markerWidth="10.8" markerHeight="6.8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10.8 3.4 L 0 6.8 Z" class="m-marker" fill="var(--m-line)" stroke="none"/>
+      </marker>
+    </defs>
+    <g class="m-node shape inner" id="mcd4898__node__n0" data-role="step">
+      <rect x="15" y="15" width="387" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="208.5" y="25" class="m-label t-label label-text" text-anchor="middle">Application Startup (Spring Context Ready)</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n1" data-role="step">
+      <rect x="57.5" y="81" width="293.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="204.25" y="91" class="m-label t-label label-text" text-anchor="middle">CommandLineRunner Executes Task</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n2" data-role="step">
+      <rect x="23.5" y="147" width="531.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="289.25" y="157" class="m-label t-label label-text" text-anchor="middle">Build OAuth2AuthorizeRequest ("keycloak-client", "machine")</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n3" data-role="step">
+      <rect x="32" y="213" width="378.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="221.25" y="223" class="m-label t-label label-text" text-anchor="middle">OAuth2AuthorizedClientManager.authorize()</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n4" data-role="decision">
+      <polygon points="40.5,289 49.5,279 367.5,279 376.5,289 367.5,299 49.5,299" class="m-shape hex-pill"/>
+      <text x="208.5" y="289" class="m-label t-label label-text" text-anchor="middle">Valid, Unexpired Token in RAM Cache?</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n5" data-role="step">
+      <rect x="404.05" y="279" width="59.4" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="433.75" y="289" class="m-label t-label label-text" text-anchor="middle">YES</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n6" data-role="step">
+      <rect x="182.7" y="323" width="51.6" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="208.5" y="333" class="m-label t-label label-text" text-anchor="middle">NO</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n7" data-role="step">
+      <rect x="23.5" y="389" width="404" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="225.5" y="399" class="m-label t-label label-text" text-anchor="middle">POST /token to Keycloak (Client ID + Secret)</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n8" data-role="step">
+      <rect x="23.5" y="455" width="378.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="212.75" y="465" class="m-label t-label label-text" text-anchor="middle">Receive New JWT &amp; Store in InMemory Cache</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n9" data-role="step">
+      <rect x="100" y="565" width="327.5" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="263.75" y="575" class="m-label t-label label-text" text-anchor="middle">Extract Raw JWT Access Token String</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n10" data-role="step">
+      <rect x="40.5" y="631" width="421" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="251" y="641" class="m-label t-label label-text" text-anchor="middle">RestClient Builds GET Request to service2/data</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n11" data-role="step">
+      <rect x="57.5" y="653" width="404" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="259.5" y="663" class="m-label t-label label-text" text-anchor="middle">Attaches Header: "Authorization: Bearer &lt;JWT&gt;"</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n12" data-role="step">
+      <rect x="74.5" y="719" width="353" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="251" y="729" class="m-label t-label label-text" text-anchor="middle">.retrieve() Sends Request to Service 2</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n13" data-role="decision">
+      <polygon points="74.5,795 83.5,785 376,785 385,795 376,805 83.5,805" class="m-shape hex-pill"/>
+      <text x="229.75" y="795" class="m-label t-label label-text" text-anchor="middle">HTTP Response Status 2xx Success?</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n14" data-role="step">
+      <rect x="412.2" y="785" width="51.6" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="438" y="795" class="m-label t-label label-text" text-anchor="middle">NO</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n15" data-role="step">
+      <rect x="499.5" y="785" width="319" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="659" y="795" class="m-label t-label label-text" text-anchor="middle">Throws RestClientResponseException</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n16" data-role="step">
+      <rect x="174.55" y="829" width="59.4" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="204.25" y="839" class="m-label t-label label-text" text-anchor="middle">YES</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n17" data-role="step">
+      <rect x="23.5" y="895" width="472" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="259.5" y="905" class="m-label t-label label-text" text-anchor="middle">Deserialize JSON Body via ParameterizedTypeReference</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n18" data-role="step">
+      <rect x="108.5" y="917" width="319" height="20" rx="10" ry="10" class="m-shape stadium-pill"/>
+      <text x="268" y="927" class="m-label t-label label-text" text-anchor="middle">Converts JSON -&gt; Map&lt;String, Object&gt;</text>
+    </g>
+    <g class="m-node shape inner" id="mcd4898__node__n19" data-role="step">
+      <rect x="83" y="983" width="302" height="20" rx="3" ry="3" class="m-shape rect-pill"/>
+      <text x="234" y="993" class="m-label t-label label-text" text-anchor="middle">Extract "message" &amp; Print Output</text>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n4__n5__0" data-role="connector">
+      <line x1="376.5" y1="289" x2="404.05" y2="289" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n5__pt__0" data-role="connector">
+      <line x1="463.45" y1="289" x2="484.75" y2="289" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__pt__pt__0" data-role="connector">
+      <line x1="204.25" y1="509" x2="484.75" y2="509" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n13__n14__0" data-role="connector">
+      <line x1="385" y1="795" x2="412.2" y2="795" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n14__n15__0" data-role="connector">
+      <line x1="463.8" y1="795" x2="498.15" y2="795" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n0__n1__0" data-role="connector">
+      <line x1="204.25" y1="35" x2="204.25" y2="79.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n1__n2__0" data-role="connector">
+      <line x1="204.25" y1="101" x2="204.25" y2="145.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n2__n3__0" data-role="connector">
+      <line x1="204.25" y1="167" x2="204.25" y2="211.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n3__n4__0" data-role="connector">
+      <line x1="204.25" y1="233" x2="204.25" y2="277.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n4__n6__0" data-role="connector">
+      <line x1="204.25" y1="299" x2="204.25" y2="323" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n6__n7__0" data-role="connector">
+      <line x1="204.25" y1="343" x2="204.25" y2="387.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n7__n8__0" data-role="connector">
+      <line x1="204.25" y1="409" x2="204.25" y2="453.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n8__pt__0" data-role="connector">
+      <line x1="204.25" y1="475" x2="204.25" y2="509" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n13__n16__0" data-role="connector">
+      <line x1="204.25" y1="805" x2="204.25" y2="829" class="m-path bus-line"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n16__n17__0" data-role="connector">
+      <line x1="204.25" y1="849" x2="204.25" y2="893.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n18__n19__0" data-role="connector">
+      <line x1="204.25" y1="937" x2="204.25" y2="981.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__pt__n9__0" data-role="connector">
+      <line x1="340.25" y1="509" x2="340.25" y2="563.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n9__n10__0" data-role="connector">
+      <line x1="340.25" y1="585" x2="340.25" y2="629.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n11__n12__0" data-role="connector">
+      <line x1="340.25" y1="673" x2="340.25" y2="717.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__n12__n13__0" data-role="connector">
+      <line x1="340.25" y1="739" x2="340.25" y2="783.65" class="m-path arrow-line" marker-end="url(#mcd4898__mk-arrow)"/>
+    </g>
+    <g class="m-edge" id="mcd4898__edge__pt__pt__1" data-role="connector">
+      <line x1="484.75" y1="289" x2="484.75" y2="509" class="m-path bus-line"/>
+    </g>
+  </g>
+</svg>
