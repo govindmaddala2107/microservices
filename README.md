@@ -4594,77 +4594,8 @@ Receive Plain Text Configuration
     - Creating users in gomad realm. So make it Current realm.
     ![KeyCloakClientCreation10](images/KeyCloakClientCreation10.png)
     - Create users in gomad realm by [Users] -> [Create User]
-    - If you have any json file, using that also we can import the client.  [Clients] -> [Import Client]. Keep below JSON in one file and import and client will be created for above one.
-      ```json
-      {
-        "clientId": "oauth2-gomad-auth-code-flow",
-        "name": "",
-        "description": "",
-        "rootUrl": "http://localhost:8080",
-        "adminUrl": "",
-        "baseUrl": "http://localhost:8080",
-        "surrogateAuthRequired": false,
-        "enabled": true,
-        "alwaysDisplayInConsole": false,
-        "clientAuthenticatorType": "client-secret",
-        "secret": "a9PmBohk7OyVs8MBqDdiwKZW3vCX3pltwyYrhiffxzvKV47SCxJpGhQoHZrNMf84dIePCNIHuqP91iDC6BA8qP",
-        "redirectUris": [
-          "http://localhost:8080/login/oauth2/code/*"
-        ],
-        "webOrigins": [
-          "http://localhost:8080"
-        ],
-        "notBefore": 0,
-        "bearerOnly": false,
-        "consentRequired": false,
-        "standardFlowEnabled": true,
-        "implicitFlowEnabled": false,
-        "directAccessGrantsEnabled": false,
-        "serviceAccountsEnabled": false,
-        "publicClient": false,
-        "frontchannelLogout": true,
-        "protocol": "openid-connect",
-        "attributes": {
-          "logout.confirmation.enabled": "false",
-          "client.secret.creation.time": "1796867136",
-          "standard.token.exchange.enabled": "false",
-          "oauth2.jwt.authorization.grant.enabled": "false",
-          "post.logout.redirect.uris": "http://localhost:8080/*",
-          "frontchannel.logout.session.required": "true",
-          "oauth2.device.authorization.grant.enabled": "false",
-          "backchannel.logout.revoke.offline.tokens": "false",
-          "realm_client": "false",
-          "oidc.ciba.grant.enabled": "false",
-          "backchannel.logout.session.required": "true",
-          "display.on.consent.screen": "false",
-          "dpop.bound.access.tokens": "false"
-        },
-        "authenticationFlowBindingOverrides": {},
-        "fullScopeAllowed": true,
-        "nodeReRegistrationTimeout": -1,
-        "defaultClientScopes": [
-          "web-origins",
-          "acr",
-          "profile",
-          "roles",
-          "basic",
-          "email"
-        ],
-        "optionalClientScopes": [
-          "address",
-          "phone",
-          "offline_access",
-          "organization",
-          "microprofile-jwt"
-        ],
-        "access": {
-          "view": true,
-          "configure": true,
-          "manage": true
-        }
-      }
-      ```
-  
+    - If you have any json file, using that also we can import the client.  [Clients] -> [Import Client] and import [oauth2-gomad-auth-code-flow.json](./keycloak_jsons/oauth2-gomad-auth-code-flow.json) which I have configured for this project.
+      
   - #### Configuration setting in springboot:
     ```yaml
     spring:
@@ -4769,62 +4700,252 @@ Receive Plain Text Configuration
     - Backend jobs, cron tasks, microservice communications.
     - No end-users interaction required.
 
+  - End-to-End Execution Flowchart
 
+    ```mermaid
+    flowchart TD
+        A([Application Startup: Spring Context Ready]) --> B[CommandLineRunner Executes Task]
+        B --> C["Build OAuth2AuthorizeRequest<br>('keycloak-client', 'machine')"]
+        C --> D["OAuth2AuthorizedClientManager.authorize()"]
+        D --> E{Valid, Unexpired Token<br>in RAM Cache?}
 
-Spring Boot RestClient & OAuth2 Client Credentials Notes
+        E -- No --> F["POST /token to Keycloak<br>(Client ID + Client Secret)"]
+        F --> G[Receive New JWT & Store<br>in InMemory Cache]
+        G --> H[Extract Raw JWT Access Token]
 
+        E -- Yes --> H
 
-1. End-to-End Execution Flowchart
+        H --> I["RestClient Builds GET Request to service2/data<br>(Header: Authorization: Bearer &lt;JWT&gt;)"]
+        I --> J[".retrieve() Sends Request to Service 2"]
+        J --> K{HTTP Response Status<br>2xx Success?}
 
-  ```mermaid
-  flowchart TD
-      A([Application Startup: Spring Context Ready]) --> B[CommandLineRunner Executes Task]
-      B --> C["Build OAuth2AuthorizeRequest<br>('keycloak-client', 'machine')"]
-      C --> D["OAuth2AuthorizedClientManager.authorize()"]
-      D --> E{Valid, Unexpired Token<br>in RAM Cache?}
+        K -- No --> L[Throws RestClientResponseException]
+        K -- Yes --> M["Deserialize JSON Body via ParameterizedTypeReference<br>(Converts JSON → Map&lt;String, Object&gt;)"]
+        M --> N["Extract 'message' & Print Output"]
+    ```
+    ![OAuth2 Client Credentials Flowchart](images/oauth2-flow.svg)
+  - OAuth2 Client Credentials Architecture (Machine-to-Machine)
+    When a backend service calls another protected microservice without a logged-in human user, it uses the OAuth2 Client Credentials grant flow:
+    1. **ClientRegistrationRepository** (Configuration Source):
+      • Auto-configured by Spring Boot from your spring.security.oauth2.client properties.
+      • Stores the identity provider's token-uri along with the client's client-id, client-secret, authorization-grant-type, and scope.
+    2. **OAuth2AuthorizedClientService** (Token Cache):
+      • Backed by an in-memory store (InMemoryOAuth2AuthorizedClientService) that caches active access tokens in RAM.
+      • Prevents your application from making redundant network calls to Keycloak on every outgoing API request.
+    3. **OAuth2AuthorizedClientManager** (Token Orchestrator):
+      • Uses AuthorizedClientServiceOAuth2AuthorizedClientManager, which is specifically designed for background tasks, schedulers, and startup runners (CommandLineRunner) where no active HTTP servlet request or user session exists.
+      • Configured with a clientCredentials() provider so it knows how to authenticate directly with the authorization server (Keycloak).
+      • When authorize() is called, it checks the cache first; if no valid token exists (or if the cached token has expired), it automatically requests a new JWT from Keycloak.
+  - Code: Here we create 2 projects namely Resource (API) and Pure-Client(API Consumer).
+  - Resource:
+    - Dependencies needed:
+      - Web
+      - OAuth Resource
+    - Yaml configuration:
+      ```yaml
+      spring:
+        application:
+          name: resource
 
-      E -- No --> F["POST /token to Keycloak<br>(Client ID + Client Secret)"]
-      F --> G[Receive New JWT & Store<br>in InMemory Cache]
-      G --> H[Extract Raw JWT Access Token]
+        security:
+          oauth2:
+            resourceserver:
+              jwt:
+                issuer-uri: http://localhost:8443/realms/gomad
 
-      E -- Yes --> H
+      server:
+        port: 8082
+      ```
+    - Code Change: 
+      - package com.gomad.resource.SecurityConfig;
+        ```java
+        package com.gomad.resource;
 
-      H --> I["RestClient Builds GET Request to service2/data<br>(Header: Authorization: Bearer &lt;JWT&gt;)"]
-      I --> J[".retrieve() Sends Request to Service 2"]
-      J --> K{HTTP Response Status<br>2xx Success?}
+        import org.springframework.context.annotation.Bean;
+        import org.springframework.context.annotation.Configuration;
+        import org.springframework.security.config.Customizer;
+        import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+        import org.springframework.security.web.SecurityFilterChain;
 
-      K -- No --> L[Throws RestClientResponseException]
-      K -- Yes --> M["Deserialize JSON Body via ParameterizedTypeReference<br>(Converts JSON → Map&lt;String, Object&gt;)"]
-      M --> N["Extract 'message' & Print Output"]
-  ```
-  ![OAuth2 Client Credentials Flowchart](images/oauth2-flow.svg)
+        @Configuration
+        public class SecurityConfig {
 
-2. Migrating from RestTemplate to RestClient
+            @Bean
+            public SecurityFilterChain filterChain(HttpSecurity http) {
+                return http
+                        .authorizeHttpRequests(req -> req.anyRequest().authenticated())
+                        .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
+                        .build();
+            }
+        }
+        ```
+      - Controller:
+        ```java
+        @RestController
+        public class DataController {
 
-• Fluent API Design: Unlike RestTemplate (which relied on overloaded exchange() methods), RestClient uses a chained, step-by-step builder flow: HTTP method → target URI → headers/body → .retrieve() → response extraction.
-• No-Arg HTTP Methods: Methods like .get() and .post() take no arguments; the target endpoint is passed separately via .uri().
-• Response Extraction:
-	• .retrieve().body(...): Extracts and deserializes the response body directly.
-	• .retrieve().toEntity(...): Wraps the deserialized body inside a ResponseEntity so you can inspect HTTP status codes and response headers.
-	• .exchange(...): Used only when you need low-level access to raw request/response streams or custom status handling without automatic exceptions.
-• Generic Type Deserialization: Because Java erases generic types at runtime, deserializing into generic collections (such as Map<String, Object> or List<T>) requires passing a ParameterizedTypeReference so Jackson knows the exact structure to map.
-• Bean Creation in Spring Boot 4.x: HTTP client auto-configuration is modularized in Spring Boot 4.x, meaning spring-boot-starter-web alone does not auto-register a RestClient.Builder bean. Instantiating RestClient directly via RestClient.create() registers a ready-to-use client with default message converters (including Jackson).
+            @GetMapping("/data")
+            public ResponseEntity<Map<String, Object>> home(){
+                Map<String, Object> userData = new HashMap<>();
+                userData.put("message", "Welcome Home..!");
+                return new ResponseEntity<>(userData, HttpStatus.OK);
+            }
+        }
+        ```
 
-3. OAuth2 Client Credentials Architecture (Machine-to-Machine)
+  - Pure Client:
+    - Dependencies needed:
+      - Web
+      - OAuth2 Client
+    - YAML Configuration:
+      ```yaml
+      spring:
+        application:
+          name: pure-client
 
-When a backend service calls another protected microservice without a logged-in human user, it uses the OAuth2 Client Credentials grant flow:
-1. ClientRegistrationRepository (Configuration Source):
-	• Auto-configured by Spring Boot from your spring.security.oauth2.client properties.
-	• Stores the identity provider's token-uri along with the client's client-id, client-secret, authorization-grant-type, and scope.
-2. OAuth2AuthorizedClientService (Token Cache):
-	• Backed by an in-memory store (InMemoryOAuth2AuthorizedClientService) that caches active access tokens in RAM.
-	• Prevents your application from making redundant network calls to Keycloak on every outgoing API request.
-3. OAuth2AuthorizedClientManager (Token Orchestrator):
-	• Uses AuthorizedClientServiceOAuth2AuthorizedClientManager, which is specifically designed for background tasks, schedulers, and startup runners (CommandLineRunner) where no active HTTP servlet request or user session exists.
-	• Configured with a clientCredentials() provider so it knows how to authenticate directly with the authorization server (Keycloak).
-	• When authorize() is called, it checks the cache first; if no valid token exists (or if the cached token has expired), it automatically requests a new JWT from Keycloak.
+        security:
+          oauth2:
+            client:
+              registration:
+                keycloak-client:
+                  client-id: oauth2-gomad-client-credentials-flow
+                  client-secret: 3WwCLGfTttuhXUHsKBiTlE0ZGT23BTQX4mtLnn6ThbO0a9pRcTEU5LvlO5DaUuiDqF1VkmRaEhVyGe2LQPyLCO
+                  authorization-grant-type: client_credentials
+                  scope:
+                    - openid
+              provider:
+                keycloak-client:
+                  token-uri: http://localhost:8443/realms/gomad/protocol/openid-connect/token
 
-4. Key Troubleshooting Takeaways
+      service2:
+        url: http://localhost:8082
 
-• YAML Syntax: Properties in application.yml must use a colon followed by a space (key: value). Using an equals sign (key=value) causes YAML to treat the entire line as a single plain string rather than a nested property, leading to PlaceholderResolutionException errors.
-• @Configuration vs. @Component: Classes defining @Bean factory methods should be annotated with @Configuration rather than @Component so Spring properly proxies inter-bean method calls.
+      server:
+        port: 8081
+      ```
+    - Code Changes:
+      ```java
+      package com.gomad.pure_client;
+
+      import org.springframework.beans.factory.annotation.Value;
+      import org.springframework.boot.CommandLineRunner;
+      import org.springframework.context.annotation.Bean;
+      import org.springframework.context.annotation.Configuration;
+      import org.springframework.core.ParameterizedTypeReference;
+      import org.springframework.http.HttpHeaders;
+      import org.springframework.security.oauth2.client.*;
+      import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+      import org.springframework.web.client.RestClient;
+
+      import java.util.Map;
+
+      /**
+      * @Configuration tells Spring that this class contains @Bean factory methods.
+      * Spring processes this class at startup to register and manage the returned objects in the ApplicationContext.
+      */
+      @Configuration
+      public class ClientController {
+
+          /**
+          * Creates and registers a synchronous HTTP client bean used to make outgoing REST calls.
+          * In Spring Boot 4.x, RestClient auto-configuration is modularized, so instantiating it
+          * via RestClient.create() ensures a ready-to-use client with default message converters (like Jackson for JSON).
+          */
+          @Bean
+          public RestClient restClient() {
+              return RestClient.create(); // Initializes a default RestClient instance
+          }
+
+          /**
+          * Configures storage for authorized OAuth2 clients (access tokens, refresh tokens, metadata).
+          *
+          * @param clientRegistrationRepository Auto-configured by Spring Boot from your `spring.security.oauth2.client.registration` properties in application.yml.
+          * @return An in-memory store that caches tokens while the application is running so you don't hit Keycloak on every single request.
+          */
+          @Bean
+          public OAuth2AuthorizedClientService auth2AuthorizedClientService(ClientRegistrationRepository clientRegistrationRepository) {
+              return new InMemoryOAuth2AuthorizedClientService(clientRegistrationRepository);
+          }
+
+          /**
+          * Configures the central manager responsible for authorizing OAuth2 clients and refreshing expired tokens.
+          *
+          * @param repos         Holds the Keycloak client configuration (client-id, client-secret, token-uri).
+          * @param clientService The in-memory storage bean defined above where fetched tokens are saved.
+          * @return A configured manager specifically built for background/service-to-service execution (outside an HTTP servlet request).
+          */
+          @Bean
+          public OAuth2AuthorizedClientManager auth2AuthorizedClientManager(ClientRegistrationRepository repos, OAuth2AuthorizedClientService clientService) {
+              // AuthorizedClientServiceOAuth2AuthorizedClientManager is used instead of DefaultOAuth2AuthorizedClientManager
+              // because this runs in a CommandLineRunner (no active user HTTP request/session exists).
+              var manager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(repos, clientService);
+
+              // Explicitly enables the OAuth2 "client_credentials" grant type (machine-to-machine authentication).
+              OAuth2AuthorizedClientProvider provider = OAuth2AuthorizedClientProviderBuilder.builder()
+                      .clientCredentials()
+                      .build();
+
+              // Attaches the client_credentials provider to the manager so it knows how to request tokens from Keycloak.
+              manager.setAuthorizedClientProvider(provider);
+
+              return manager;
+          }
+
+          /**
+          * Defines a startup task that executes automatically right after the Spring ApplicationContext finishes loading.
+          *
+          * @param manager     Injected OAuth2AuthorizedClientManager bean to fetch the JWT access token.
+          * @param restClient  Injected RestClient bean to call the downstream microservice.
+          * @param service2Url Injects the value of `service2.url` (http://localhost:8082) from application.yml.
+          * @return A CommandLineRunner lambda containing the startup execution logic.
+          */
+          @Bean
+          public CommandLineRunner run(OAuth2AuthorizedClientManager manager,
+                                      RestClient restClient,
+                                      @Value("${service2.url}") String service2Url) {
+              // Lambda representing CommandLineRunner's `void run(String... args)` method
+              return args -> {
+
+                  // 1. Build an authorization request specifying which OAuth2 client configuration to use:
+                  //    - "keycloak-client" matches `spring.security.oauth2.client.registration.keycloak-client` in application.yml.
+                  //    - "machine" is an arbitrary principal name used as a cache key in InMemoryOAuth2AuthorizedClientService since there is no logged-in human user.
+                  var authRequest = OAuth2AuthorizeRequest
+                          .withClientRegistrationId("keycloak-client")
+                          .principal("machine")
+                          .build();
+
+                  // 2. Ask the manager to authorize the client.
+                  //    - If a valid, unexpired token is already cached in memory, it returns it immediately.
+                  //    - Otherwise, it makes a POST request to Keycloak's token-uri with client_id and client_secret to get a new JWT.
+                  var client = manager.authorize(authRequest);
+
+                  // 3. Extract the raw JWT string from the authorized client object.
+                  String token = client.getAccessToken().getTokenValue();
+
+                  // 4. Execute the HTTP GET request to Service 2 using the fluent RestClient API:
+                  Map<String, Object> response = restClient.get()                          // Start building an HTTP GET request
+                          .uri(service2Url + "/data")                                      // Set target endpoint: http://localhost:8082/data
+                          .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)            // Attach the JWT in the `Authorization: Bearer <token>` header
+                          .retrieve()                                                      // Send the request and prepare to extract the response (throws exception on 4xx/5xx errors)
+                          .body(new ParameterizedTypeReference<>() {});                    // Deserialize the JSON response body into a Map<String, Object> (ParameterizedTypeReference preserves generic types at runtime)
+
+                  // 5. Read the "message" key from the deserialized JSON map and print it to the console.
+                  System.out.println(response.get("message"));
+              };
+          }
+      }
+      ```
+  
+  - Key Cloak Settings:
+    - General Settings:
+      ![KeyCloakClientCredentialsGeneralSettings](images/KeyCloakClientCredentialsGeneralSettings.png)
+    - Capability Config:
+      ![KeyCloakClientCredentialsCapabilityConfig](images/KeyCloakClientCredentialsCapabilityConfig.png)
+    - Token URI:
+      [Realm Settings] -> [End Points] -> [OpenID Endpoint Configuration] -> [token_endpoint]
+    - Importing:
+      - You can import using json from [oauth2-gomad-client-credentials-flow.json](./keycloak_jsons/oauth2-gomad-client-credentials-flow.json)
+  - Testing:
+    - Now Resource is running on 8082 and exposing an API "/data".
+    - Since we have created CommandLineRunner in Pure-Client, on app launch, it will console on to the screen like:
+    ![KeyCloakClientCredentialsClientTesting](images/KeyCloakClientCredentialsClientTesting.png)
