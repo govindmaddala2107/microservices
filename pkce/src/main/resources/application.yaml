@@ -1,3 +1,10 @@
 spring:
   application:
     name: pkce
+
+  security:
+    oauth2:
+      # Resource config
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8443/realms/gomad  # spring will validate JWT tokens

@@ -5265,3 +5265,66 @@ Receive Plain Text Configuration
   - Whenever, in front end apps, if OAuth2 flow is there, then this is recommended.
   - PKCE FLOW is
   ![PKCE_Flow_Chart](images/PKCE_Flow_Chart.png)
+  - Key cloak setup is:
+  ![KeyCloackConfig1](images/KeyCloackConfig1.png)
+  ![KeyCloackConfig2](images/KeyCloackConfig2.png)
+  ![KeyCloackConfig3](images/KeyCloackConfig3.png)
+  - Dependencies needed are:
+    - Web
+    - OAuth2.0 Resource
+  - Configuration setup:
+    ```yaml
+    spring:
+      application:
+        name: pkce
+
+      security:
+        oauth2:
+          # Resource config
+          resourceserver:
+            jwt:
+              issuer-uri: http://localhost:8443/realms/gomad  # spring will validate JWT tokens
+    ```
+  - Code setup:
+    ```java
+    <!-- Security Config -->
+    @Configuration
+    public class SecurityConfig {
+
+        @Bean
+        public SecurityFilterChain filterChain(HttpSecurity http) {
+            return http
+                    .authorizeHttpRequests(req -> req.anyRequest().authenticated())
+                    .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
+                    .build();
+        }
+    }
+    <!-- Security Config -->
+
+    <!-- Controller -->
+    @RestController
+    public class HelloController {
+
+        @GetMapping("/api/home")
+        public ResponseEntity<Map<String, Object>> getHome(@AuthenticationPrincipal Jwt jwt){
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("preferred_username", jwt.getClaimAsString("preferred_username"));
+            resp.put("scope", jwt.getClaimAsString("scope"));
+            resp.put("email", jwt.getClaimAsString("email"));
+            resp.put("email_verified", jwt.getClaimAsString("email_verified"));
+            return ResponseEntity.ok(resp);
+        }
+    }
+    <!-- Controller -->
+    ```
+  - Now token which we get in authentication can have multiple values and you can cross-check in [jwt.io](https://www.jwt.io/).
+    ![PKCE_JWT](images/PKCE_JWT.png)
+  - Testing:
+    ![PKCE0](images/PKCE0.png)
+    ![PKCE1](images/PKCE1.png)
+    ![PKCE2](images/PKCE2.png)
+    ![PKCE3](images/PKCE3.png)
+    ![PKCE4](images/PKCE4.png)
+    ![PKCE5](images/PKCE5.png)
+    ![PKCE6](images/PKCE6.png)
+    ![PKCE6](images/PKCE6.png)
