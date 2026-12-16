@@ -5244,3 +5244,24 @@ Receive Plain Text Configuration
 
 - ### Including PKCE [Proof Key for Code Exchange] in authentication.
   - It is an extenstion to OAuth2.0 used to make authorization code flow more secure.
+  - Flow:
+    - **CLIENT** creates a random string called as **Code Verifier** [which will be saved in memory] and hashed it using SHA256 algorithm and is called as **Code challenge**
+      - **Code Verifier** will be saved in memory and only **Code challenge** will be sent to server.
+    - **CLIENT** will make an auth request to **AUTH_SERVER** with **Code challenge**.
+    - **AUTH_SERVER** will show **Login Page** to **USER**.
+    - **USER** login with Username and password.
+    - **AUTH_SERVER** will redirect with Authorization code to **USER**.
+    - **CLIENT** will send **TOKEN request** to **TOKEN_ENDPOINT** with **Authorization code** and **Code verifier**
+      - This step is where the proof comes in. 
+      - So code verifier is acting like a proof that client is only doing both auth request and now asking for token.
+      - So the request is coming from the original client and none of the hackers have intercepted it.
+      - On server side, verification can be done like:
+        ```
+        Verify SHA256(Code_verifier) == Code_challenge
+        ```
+        i.e token endpoint hashes the code verifier and checks if it matches the original code.
+      - if it matches, this proves that request is legitimate and then **Access token** will be issued.
+  - This is an improvement to authorization code flow because there you will have to store the client secret and all in frontend. Now in this, we don't need to do so and it is much secure.
+  - Whenever, in front end apps, if OAuth2 flow is there, then this is recommended.
+  - PKCE FLOW is
+  ![PKCE_Flow_Chart](images/PKCE_Flow_Chart.png)
